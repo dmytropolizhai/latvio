@@ -71,9 +71,10 @@ async function findExample(
 }
 
 async function describe(word: string, signal: AbortSignal): Promise<DescriptionOutcome> {
-  const { value, failed } = await attempt(findDescription(word, signal))
-  if (value) return { status: 'found', description: value }
-  return { status: failed ? 'failed' : 'none' }
+  const { value } = await attempt(findDescription(word, signal))
+  if (!value) return { status: 'failed' }
+  if (!value.description) return { status: 'none', suggestions: value.suggestions }
+  return { status: 'found', description: value.description }
 }
 
 /**

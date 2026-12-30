@@ -1,8 +1,10 @@
 # Latvio
 
 Type a Latvian word, get its translation into the language you picked, its
-meaning in Latvian and an example sentence that uses it. Android app; the same code also runs in a browser
-for development.
+meaning in Latvian, similar words and an example sentence that can be read
+aloud. Verbs come with their conjugation. Any word of the description can be
+tapped to translate it, and words can be kept in a dictionary on the device.
+Android app; the same code also runs in a browser for development.
 
 ## Stack
 
@@ -83,12 +85,16 @@ All four services are free and need no API key.
 | --- | --- | --- |
 | Translation | [MyMemory](https://mymemory.translated.net/doc/spec.php) | Machine translation, about 5,000 characters a day per IP address |
 | Latvian description | [Tēzaurs.lv](https://tezaurs.lv) | Up to three meanings (CC BY-SA 4.0), read from the public entry page |
+| Similar words, conjugation, spelling suggestions | [Tēzaurs.lv](https://tezaurs.lv) | From the same page as the description |
 | Example sentence | [Tatoeba](https://api.tatoeba.org) | Sentences written by people (CC BY 2.0 FR), translated by people when available |
 | Fallback example | [English Wiktionary](https://en.wiktionary.org) | Usage examples (CC BY-SA 4.0), used when Tatoeba has nothing |
 
 When an example has no human translation into the chosen language, it is
 machine-translated and marked as such. Looked-up words are stored on the device
 and answered from there next time.
+
+Sentences are read aloud by the phone's own text-to-speech engine, which needs a
+Latvian voice. Without one the app says so instead of using a foreign voice.
 
 Tēzaurs' official API needs a key, so the app reads the entry page itself. A
 change to their markup would show up as "No Latvian description found". The page
@@ -101,7 +107,8 @@ proxy it through `/tezaurs/`.
 src/domain/languages.ts   target languages and their service codes
 src/lookup/               one client per service + lookupWord, which combines them
 src/update/               finds, downloads and installs new releases
-src/store/vocabulary.ts   selected language and recent words (persisted)
+src/speech/               reads Latvian text aloud
+src/store/vocabulary.ts   selected language, recent words and dictionary (persisted)
 src/cloth/                the woven cloth: word -> pattern, and its animation
 src/theme/                colour, type and spacing tokens; styles of the screen
 src/pages, src/components the single screen

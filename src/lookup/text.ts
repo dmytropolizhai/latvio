@@ -90,3 +90,13 @@ export function splitAtWord(text: string, word: string | null): HighlightedText 
     after: text.slice(position.end),
   }
 }
+
+export type TextPart = { text: string; isWord: boolean }
+
+/** Cuts a text into words and what stands between them; single letters don't count as words. */
+export function splitWords(text: string): TextPart[] {
+  return text
+    .split(/([\p{L}\p{M}]{2,}(?:-[\p{L}\p{M}]+)*)/u)
+    .map((part, index) => ({ text: part, isWord: index % 2 === 1 }))
+    .filter((part) => part.text !== '')
+}

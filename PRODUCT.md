@@ -14,7 +14,7 @@ People learning Latvian (courses, school, exam preparation) who meet a word they
 
 Latvio takes a Latvian word and returns its translation into the chosen language, its meaning in Latvian and an example sentence that uses the word.
 
-Success today is a fast lookup: the learner gets the meaning and one example in seconds and goes back to what they were doing. Study features (keeping and practising words) are a possible later step, not a commitment.
+Success today is a fast lookup: the learner gets the meaning and one example in seconds and goes back to what they were doing. Words can be kept in a dictionary on the device; practising them is a possible later step, not a commitment.
 
 ## Positioning
 
@@ -24,14 +24,17 @@ A Latvian-first lookup that answers with the word used in a sentence, preferring
 
 - One screen: type a word, pick the target language, translate.
 - The translation is shown as soon as it arrives; the Latvian description and the example follow.
-- Recent words (up to 50) stay on the device and are answered from there without a network call.
+- Recent words (up to 50) and the words added to the dictionary stay on the device and are answered from there without a network call.
+- Every word of the Latvian description, and every similar word, can be tapped to look it up.
+- Verbs, and forms of verbs, show their conjugation, opened at the tense of the looked-up form.
+- The example sentence can be read aloud by the phone's text-to-speech engine, if it has a Latvian voice.
 - A new lookup needs an internet connection.
 
 ## Capabilities and Constraints
 
 - Ships as an Android app only: a React web build wrapped with Capacitor. The browser build is for development. No iOS work.
 - UI has its own look (tokens in `src/theme`, the woven cloth in `src/cloth`) on top of Ionic in Material Design mode. Ionic still provides the page, header, scrolling, buttons, select and loading placeholders.
-- Only free services with no API key. Currently MyMemory (translation, about 5,000 characters a day per IP address), Tēzaurs.lv (Latvian descriptions, read from its public pages), Tatoeba (example sentences) and English Wiktionary (fallback examples).
+- Only free services with no API key. Currently MyMemory (translation, about 5,000 characters a day per IP address), Tēzaurs.lv (Latvian descriptions, synonyms and verb forms, read from its public pages), Tatoeba (example sentences) and English Wiktionary (fallback examples).
 - No accounts and no backend. Data stays on the device; the app talks only to the public word services and to GitHub, which it asks for new releases.
 - Target languages: Ukrainian (default), Russian, English, German, Polish, Lithuanian, Estonian, Spanish, French, Italian.
 - The interface is currently English. Whether it stays English or gets localised is undecided.

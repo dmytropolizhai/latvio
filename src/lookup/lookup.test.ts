@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { pickTranslation } from './mymemory.ts'
 import { pickSentence } from './tatoeba.ts'
-import { parseEntry } from './tezaurs.ts'
-import { decodeEntities, findWord, htmlToText, normalizeWord, splitAtWord } from './text.ts'
+import { parsePage, rankSuggestions } from './tezaurs.ts'
+import {
+  decodeEntities,
+  findWord,
+  htmlToText,
+  normalizeWord,
+  splitAtWord,
+  splitWords,
+} from './text.ts'
 import { pickUsage } from './wiktionary.ts'
 
 describe('normalizeWord', () => {
@@ -38,6 +45,18 @@ describe('splitAtWord', () => {
   it('gives up when the form is absent or unknown', () => {
     expect(splitAtWord('Šī māja ir mana.', 'galds')).toBeNull()
     expect(splitAtWord('Šī māja ir mana.', null)).toBeNull()
+  })
+})
+
+describe('splitWords', () => {
+  it('separates words from punctuation, numbers and single letters', () => {
+    const parts = splitWords('Iet (1), šļūcot u. tml.')
+    expect(parts.filter((part) => part.isWord).map((part) => part.text)).toEqual([
+      'Iet',
+      'šļūcot',
+      'tml',
+    ])
+    expect(parts.map((part) => part.text).join('')).toBe('Iet (1), šļūcot u. tml.')
   })
 })
 
@@ -187,7 +206,7 @@ describe('pickUsage', () => {
   })
 })
 
-describe('parseEntry', () => {
+describe('parsePage', () => {
   const sense = (id: string, gloss: string, label = '') =>
     `<div class="dict_Sense" id="${id}"><span class="dict_SenseNumber">1.</span>` +
     (label && `<span class="dict_Verbalization">${label}</span> `) +
@@ -204,8 +223,9 @@ describe('parseEntry', () => {
       sense('s3', 'Mājoklis.', 'forma: <span class="operator">vai</span> cita'),
       sense('s4', 'Ceturtā.'),
     ].join('')
-    expect(parseEntry(html).description).toEqual({
+    expect(parsePage(html).entry).toEqual({
       headword: 'māja',
+      similar: [],
       senses: [
         { gloss: 'Celtne "dzīvošanai".', label: null },
         { gloss: 'Sēta.', label: 'apvidvārds' },
@@ -217,11 +237,60 @@ describe('parseEntry', () => {
   it('reads an entry with a single, unnumbered sense', () => {
     const html =
       head + '<div class="dict_Sense" id="s1"><span class="dict_Gloss">Saiklis.</span></div>'
-    expect(parseEntry(html).description?.senses).toEqual([{ gloss: 'Saiklis.', label: null }])
+    expect(parsePage(html).entry?.senses).toEqual([{ gloss: 'Saiklis.', label: null }])
   })
 
-  it('points to the base word on the page of an inflected form', () => {
-    const html = '<span>forma šķirklī </span><a href="/m%C4%81ja:1" style="x">māja</a>'
-    expect(parseEntry(html)).toEqual({ description: null, baseForm: 'm%C4%81ja:1' })
+  const nearby = (...items: string[]) =>
+    `<div class="resultSet" id="similarWords"><div class="wordList">Ievadam <em>x</em> tuvi šķirkļi:</div>` +
+    items.join('') +
+    '</div><a href="/_search/x"><button>Pameklēt plašāk</button></a><a href="/apkaime">apkaime</a>'
+  const item = (reason: string, path: string, word: string) =>
+    `<div class="listItem"><span style="color: red;">${reason} </span><a href="/${path}" style="x">${word}</a></div>`
+
+  it('separates base words from words with a similar spelling', () => {
+    const html = nearby(
+      item('forma šķirklī', 'rakt:1', 'rakt'),
+      item('forma šķirklī', 'roka:1', 'roka'),
+      item('nomainīts burts', 'Maja:1', 'Maja<sup>1</sup>'),
+      item('nomainīts burts', 'Maja:2', 'Maja<sup>2</sup>'),
+    )
+    expect(parsePage(html)).toEqual({
+      entry: null,
+      conjugation: null,
+      bases: [
+        { word: 'rakt', path: 'rakt:1' },
+        { word: 'roka', path: 'roka:1' },
+      ],
+      suggestions: ['Maja'],
+    })
+  })
+
+  it('collects synonyms, exact ones first, without rare words and other relations', () => {
+    const related = (word: string, label = '') =>
+      `<div class="related-sense"><span class="sv_PI"><a href="/x:1"><span class="text">${word}</span><sub><span>2</span></sub></a></span> ` +
+      (label && `<span class="dict_Verbalization">${label}</span> `) +
+      '— <span class="sv_PN">Nozīme.</span></div>'
+    const relation = (name: string, ...words: string[]) =>
+      `<div class="sv_WN"><div class="wn-relation-heading">${name}<span class="explanation"></span></div>${words.join('')}</div>`
+    const html =
+      head +
+      sense('s1', 'Celtne.') +
+      '<details>' +
+      relation('Aptuvenie sinonīmi', related('ēka')) +
+      relation('Sinonīmi', related('sēta'), related('būda', 'apvidvārds'), related('māja')) +
+      relation('Hiponīmi', related('pils')) +
+      '</details>' +
+      relation('Sinonīmi', related('sēta'), related('mājoklis'))
+    expect(parsePage(html).entry?.similar).toEqual(['sēta', 'mājoklis', 'ēka'])
+  })
+})
+
+describe('rankSuggestions', () => {
+  it('puts words that only lack diacritics first', () => {
+    expect(rankSuggestions(['grabata', 'Gramada', 'grāmata'], 'gramata')).toEqual([
+      'grāmata',
+      'grabata',
+      'Gramada',
+    ])
   })
 })

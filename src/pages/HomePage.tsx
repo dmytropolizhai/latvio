@@ -1,15 +1,15 @@
 import { IonButton, IonContent, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Cloth } from '../cloth/Cloth.tsx'
-import { HistoryList } from '../components/HistoryList.tsx'
 import { Result } from '../components/Result.tsx'
 import { SearchForm } from '../components/SearchForm.tsx'
 import { UpdateCard } from '../components/UpdateCard.tsx'
+import { WordLists } from '../components/WordLists.tsx'
 import type { TargetLanguageCode } from '../domain/languages.ts'
 import { normalizeWord } from '../lookup/text.ts'
-import type { LookupErrorKind, LookupResult } from '../lookup/types.ts'
+import type { LookupErrorKind, LookupProgress } from '../lookup/types.ts'
 import { useLookup } from '../lookup/useLookup.ts'
-import { useVocabularyStore } from '../store/vocabulary.ts'
+import { findSaved, useVocabularyStore } from '../store/vocabulary.ts'
 
 const ERROR_MESSAGES = {
   network: 'No internet connection. Check your connection and try again.',
@@ -20,26 +20,42 @@ const ERROR_MESSAGES = {
 export function HomePage() {
   const language = useVocabularyStore((store) => store.language)
   const history = useVocabularyStore((store) => store.history)
+  const dictionary = useVocabularyStore((store) => store.dictionary)
   const setLanguage = useVocabularyStore((store) => store.setLanguage)
   const clearHistory = useVocabularyStore((store) => store.clearHistory)
+  const addToDictionary = useVocabularyStore((store) => store.addToDictionary)
+  const removeFromDictionary = useVocabularyStore((store) => store.removeFromDictionary)
 
+  const content = useRef<HTMLIonContentElement>(null)
   const [query, setQuery] = useState('')
   const { state, lookup } = useLookup()
   const isBusy =
     state.status === 'loading' ||
     (state.status === 'success' &&
       (state.result.description.status === 'loading' || state.result.example.status === 'loading'))
-  const isFirstVisit = state.status === 'idle' && history.length === 0
+  const isFirstVisit =
+    state.status === 'idle' && history.length === 0 && dictionary.length === 0
 
   function changeLanguage(next: TargetLanguageCode) {
     setLanguage(next)
     if (state.status !== 'idle') void lookup(state.word, next)
   }
 
-  function showFromHistory(entry: LookupResult) {
-    setQuery(entry.word)
-    setLanguage(entry.language)
-    void lookup(entry.word, entry.language)
+  function show(word: string, wordLanguage: TargetLanguageCode) {
+    setQuery(word)
+    setLanguage(wordLanguage)
+    void lookup(word, wordLanguage)
+    // The word was tapped further down; its answer appears at the top.
+    void content.current?.scrollToTop(300)
+  }
+
+  function isInDictionary({ word, language }: LookupProgress) {
+    return findSaved(dictionary, word, language) !== undefined
+  }
+
+  function toggleDictionary(result: LookupProgress) {
+    if (isInDictionary(result)) removeFromDictionary(result.word, result.language)
+    else addToDictionary(result)
   }
 
   return (
@@ -50,7 +66,7 @@ export function HomePage() {
         </IonToolbar>
       </IonHeader>
 
-      <IonContent>
+      <IonContent ref={content}>
         <main className="home">
           <UpdateCard />
           <Cloth
@@ -80,6 +96,9 @@ export function HomePage() {
                 {state.status === 'success' && (
                   <Result
                     result={state.result}
+                    isInDictionary={isInDictionary(state.result)}
+                    onToggleDictionary={() => toggleDictionary(state.result)}
+                    onWord={(word) => show(normalizeWord(word), state.result.language)}
                     onRetry={() => void lookup(state.word, state.result.language)}
                   />
                 )}
@@ -103,7 +122,12 @@ export function HomePage() {
                 )}
               </div>
 
-              <HistoryList entries={history} onSelect={showFromHistory} onClear={clearHistory} />
+              <WordLists
+                history={history}
+                dictionary={dictionary}
+                onSelect={(entry) => show(entry.word, entry.language)}
+                onClearHistory={clearHistory}
+              />
             </div>
           </div>
         </main>
