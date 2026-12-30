@@ -1,14 +1,4 @@
-import {
-  IonButton,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardSubtitle,
-  IonCardTitle,
-  IonNote,
-  IonSkeletonText,
-  IonText,
-} from '@ionic/react'
+import { IonButton, IonSkeletonText } from '@ionic/react'
 import { splitAtWord } from '../lookup/text.ts'
 import type { Example, ExampleSource, LookupProgress } from '../lookup/types.ts'
 
@@ -17,7 +7,7 @@ const SOURCE_CREDIT = {
   wiktionary: 'Wiktionary (CC BY-SA 4.0)',
 } as const satisfies Record<ExampleSource, string>
 
-type ResultCardProps = {
+type ResultProps = {
   result: LookupProgress
   onRetry: () => void
 }
@@ -28,9 +18,7 @@ function ExampleSentence({ example }: { example: Example }) {
   return (
     <>
       {parts.before}
-      <IonText color="primary">
-        <strong>{parts.match}</strong>
-      </IonText>
+      <mark>{parts.match}</mark>
       {parts.after}
     </>
   )
@@ -40,7 +28,7 @@ function Loading({ label }: { label: string }) {
   return (
     <div aria-busy="true" aria-label={label}>
       <IonSkeletonText animated style={{ width: '80%' }} />
-      <IonSkeletonText animated style={{ width: '60%' }} />
+      <IonSkeletonText animated style={{ width: '55%' }} />
     </div>
   )
 }
@@ -48,52 +36,48 @@ function Loading({ label }: { label: string }) {
 function LoadFailed({ what, onRetry }: { what: string; onRetry: () => void }) {
   return (
     <>
-      <IonNote>The {what} couldn't be loaded.</IonNote>
-      <div>
-        <IonButton fill="clear" size="small" onClick={onRetry}>
-          Try again
-        </IonButton>
-      </div>
+      <p className="note">The {what} couldn't be loaded.</p>
+      <IonButton className="text-button" fill="clear" onClick={onRetry}>
+        Try again
+      </IonButton>
     </>
   )
 }
 
-function DescriptionSection({ result, onRetry }: ResultCardProps) {
+function DescriptionSection({ result, onRetry }: ResultProps) {
   const outcome = result.description
 
   if (outcome.status === 'loading') return <Loading label="Loading the description" />
-  if (outcome.status === 'none') return <IonNote>No Latvian description found.</IonNote>
+  if (outcome.status === 'none') return <p className="note">No Latvian description found.</p>
   if (outcome.status === 'failed') return <LoadFailed what="description" onRetry={onRetry} />
 
   const { headword, senses } = outcome.description
   return (
     <>
       {headword.toLocaleLowerCase('lv') !== result.word && (
-        <IonText color="dark">
-          <p>
-            <strong lang="lv">{headword}</strong>
-          </p>
-        </IonText>
+        <p className="headword" lang="lv">
+          {headword}
+        </p>
       )}
-      <ol lang="lv" className="ion-no-margin ion-margin-bottom">
+      <ol className="senses" lang="lv">
         {senses.map((sense, index) => (
           <li key={index}>
-            {sense.label && <IonNote>({sense.label}) </IonNote>}
+            {sense.label && <span className="sense-label">({sense.label}) </span>}
             {sense.gloss}
           </li>
         ))}
       </ol>
-      <IonNote>Description from Tēzaurs.lv (CC BY-SA 4.0)</IonNote>
+      <p className="note">Description from Tēzaurs.lv (CC BY-SA 4.0)</p>
     </>
   )
 }
 
-function ExampleSection({ result, onRetry }: ResultCardProps) {
+function ExampleSection({ result, onRetry }: ResultProps) {
   const outcome = result.example
 
   if (outcome.status === 'loading') return <Loading label="Loading an example sentence" />
   if (outcome.status === 'none') {
-    return <IonNote>No example sentence found for this word.</IonNote>
+    return <p className="note">No example sentence found for this word.</p>
   }
   if (outcome.status === 'failed') {
     return <LoadFailed what="example sentence" onRetry={onRetry} />
@@ -102,33 +86,32 @@ function ExampleSection({ result, onRetry }: ResultCardProps) {
   const { example } = outcome
   return (
     <>
-      <IonText color="dark">
-        <h2 lang="lv">
-          <ExampleSentence example={example} />
-        </h2>
-      </IonText>
+      <p className="example-text" lang="lv">
+        <ExampleSentence example={example} />
+      </p>
       <p lang={result.language}>{example.translation}</p>
-      <IonNote>
+      <p className="note">
         Example from {SOURCE_CREDIT[example.source]}
         {example.machineTranslated ? ', machine-translated' : ''}
-      </IonNote>
+      </p>
     </>
   )
 }
 
-export function ResultCard({ result, onRetry }: ResultCardProps) {
+export function Result({ result, onRetry }: ResultProps) {
   return (
-    <IonCard>
-      <IonCardHeader>
-        <IonCardSubtitle lang="lv">{result.word}</IonCardSubtitle>
-        <IonCardTitle lang={result.language}>{result.translation}</IonCardTitle>
-      </IonCardHeader>
-      <IonCardContent>
+    <section className="result" aria-label="Translation">
+      {/* Keyed by word, so a new answer is revealed and later details are not. */}
+      <div key={`${result.language}:${result.word}`} className="answer">
+        <p lang="lv">{result.word}</p>
+        <h1 lang={result.language}>{result.translation}</h1>
+      </div>
+      <div className="detail">
         <DescriptionSection result={result} onRetry={onRetry} />
-        <div className="ion-margin-top">
-          <ExampleSection result={result} onRetry={onRetry} />
-        </div>
-      </IonCardContent>
-    </IonCard>
+      </div>
+      <div className="detail">
+        <ExampleSection result={result} onRetry={onRetry} />
+      </div>
+    </section>
   )
 }

@@ -1,0 +1,126 @@
+/* Tokens, and the Ionic variables that follow from them. */
+:root {
+  --page: #f7f5f6;
+  --ink: #2b1318;
+  --muted: #6e555b;
+  --line: #ddd2d5;
+  --accent-rgb: 157, 34, 56;
+  --accent: #9d2238; /* carmine thread: actions and the word itself */
+  --on-accent: #fff6f4;
+  --disabled: #ebdfe2;
+  --danger: #8f1d10;
+
+  --cloth: #9d2238;
+  --cloth-figure: #fff3ef;
+  --cloth-gold: #f0b545;
+  --marker: #fbe3b4;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Radius follows size: 56px controls, 40px controls, highlighted text. */
+  --radius-large: 14px;
+  --radius-small: 10px;
+  --radius-text: 4px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1f1417;
+    --ink: #f6e9eb;
+    --muted: #bfa5ab;
+    --line: #463237;
+    --accent-rgb: 240, 138, 154;
+  --accent: #f08a9a;
+    --on-accent: #35090f;
+  --disabled: #3a282d;
+    --danger: #ffab9c;
+
+    --cloth: #861c30;
+    --cloth-figure: #f2dcd8;
+    --cloth-gold: #dfa43a;
+    --marker: #6b4a16;
+  }
+}
+
+:root,
+.md {
+  --ion-font-family: 'Geologica Variable', system-ui, sans-serif;
+  --ion-background-color: var(--page);
+  --ion-text-color: var(--ink);
+  --ion-color-primary: var(--accent);
+  --ion-color-primary-rgb: var(--accent-rgb);
+  --ion-color-primary-contrast: var(--on-accent);
+  --ion-color-primary-shade: var(--accent);
+  --ion-color-primary-tint: var(--accent);
+  --ion-toolbar-background: var(--cloth);
+  --ion-toolbar-color: var(--cloth-figure);
+  --ion-item-background: transparent;
+}
+
+.icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+ion-button {
+  --border-radius: var(--radius-large);
+  --box-shadow: none;
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+ion-button.text-button {
+  --border-radius: var(--radius-small);
+  --padding-start: var(--space-3);
+  --padding-end: var(--space-3);
+  min-height: 44px;
+  margin-inline: calc(-1 * var(--space-3));
+  font-size: 15px;
+}
+
+ion-popover.select-popover {
+  --box-shadow: 0 8px 24px rgb(43 19 24 / 0.16);
+}
+
+ion-popover.select-popover::part(content) {
+  border-radius: var(--radius-large);
+}
+
+ion-select-popover .item-radio-checked {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* A tick, so the current language isn't marked by colour alone. */
+ion-select-popover .item-radio-checked::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 8px);
+  right: var(--space-4);
+  width: 7px;
+  height: 12px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
