@@ -1,22 +1,12 @@
-import {
-  IonButton,
-  IonCard,
-  IonCardContent,
-  IonContent,
-  IonHeader,
-  IonPage,
-  IonProgressBar,
-  IonSearchbar,
-  IonText,
-  IonTitle,
-  IonToolbar,
-} from '@ionic/react'
-import { useRef, useState } from 'react'
+import { IonButton, IonContent, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/react'
+import { useState } from 'react'
+import { Cloth } from '../cloth/Cloth.tsx'
 import { HistoryList } from '../components/HistoryList.tsx'
-import { LanguageSelect } from '../components/LanguageSelect.tsx'
-import { ResultCard } from '../components/ResultCard.tsx'
+import { Result } from '../components/Result.tsx'
+import { SearchForm } from '../components/SearchForm.tsx'
 import { UpdateCard } from '../components/UpdateCard.tsx'
 import type { TargetLanguageCode } from '../domain/languages.ts'
+import { normalizeWord } from '../lookup/text.ts'
 import type { LookupErrorKind, LookupResult } from '../lookup/types.ts'
 import { useLookup } from '../lookup/useLookup.ts'
 import { useVocabularyStore } from '../store/vocabulary.ts'
@@ -35,16 +25,11 @@ export function HomePage() {
 
   const [query, setQuery] = useState('')
   const { state, lookup } = useLookup()
-  const searchbar = useRef<HTMLIonSearchbarElement>(null)
   const isBusy =
     state.status === 'loading' ||
-    (state.status === 'success' && state.result.example.status === 'loading')
-
-  async function submit() {
-    const input = await searchbar.current?.getInputElement()
-    input?.blur()
-    void lookup(query, language)
-  }
+    (state.status === 'success' &&
+      (state.result.description.status === 'loading' || state.result.example.status === 'loading'))
+  const isFirstVisit = state.status === 'idle' && history.length === 0
 
   function changeLanguage(next: TargetLanguageCode) {
     setLanguage(next)
@@ -59,77 +44,69 @@ export function HomePage() {
 
   return (
     <IonPage>
-      <IonHeader>
+      <IonHeader className="ion-no-border">
         <IonToolbar>
           <IonTitle>Latvio</IonTitle>
-        </IonToolbar>
-        <IonToolbar>
-          {/* A form, so the keyboard's search key submits on every platform. */}
-          <form
-            onSubmit={(event) => {
-              event.preventDefault()
-              void submit()
-            }}
-          >
-            <IonSearchbar
-              ref={searchbar}
-              value={query}
-              placeholder="Latvian word"
-              lang="lv"
-              enterkeyhint="search"
-              autocapitalize="off"
-              autocorrect={false}
-              spellcheck={false}
-              onIonInput={(event) => setQuery(event.detail.value ?? '')}
-            />
-          </form>
-          {isBusy && <IonProgressBar type="indeterminate" />}
         </IonToolbar>
       </IonHeader>
 
       <IonContent>
-        <UpdateCard />
-        <LanguageSelect value={language} onChange={changeLanguage} />
-
-        <div className="ion-padding-horizontal">
-          <IonButton
-            expand="block"
-            disabled={query.trim() === '' || state.status === 'loading'}
-            onClick={() => void submit()}
-          >
-            Translate
-          </IonButton>
-        </div>
-
-        {state.status === 'idle' && history.length === 0 && (
-          <IonText color="medium">
-            <p className="ion-padding ion-text-center">
-              Type a Latvian word to see its translation and an example sentence.
-            </p>
-          </IonText>
-        )}
-
-        {state.status === 'success' && (
-          <ResultCard
-            result={state.result}
-            onRetry={() => void lookup(state.word, state.result.language)}
+        <main className="home">
+          <UpdateCard />
+          <Cloth
+            word={normalizeWord(query) || 'latvio'}
+            size={isFirstVisit ? 'tall' : state.status === 'idle' ? 'medium' : 'line'}
+            isWeaving={isBusy}
           />
-        )}
 
-        {state.status === 'error' && (
-          <IonCard>
-            <IonCardContent>
-              <IonText color="danger">
-                <p>{ERROR_MESSAGES[state.kind]}</p>
-              </IonText>
-              <IonButton fill="clear" size="small" onClick={() => void lookup(state.word, language)}>
-                Try again
-              </IonButton>
-            </IonCardContent>
-          </IonCard>
-        )}
+          <div className="column">
+            <SearchForm
+              query={query}
+              language={language}
+              isTranslating={state.status === 'loading'}
+              onQueryChange={setQuery}
+              onLanguageChange={changeLanguage}
+              onSubmit={() => void lookup(query, language)}
+            />
 
-        <HistoryList entries={history} onSelect={showFromHistory} onClear={clearHistory} />
+            {isFirstVisit && (
+              <p className="hint">
+                Type a Latvian word to see its translation, meaning and an example sentence.
+              </p>
+            )}
+
+            <div className="answers">
+              <div aria-live="polite">
+                {state.status === 'success' && (
+                  <Result
+                    result={state.result}
+                    onRetry={() => void lookup(state.word, state.result.language)}
+                  />
+                )}
+
+                {state.status === 'error' && (
+                  <section className="failure">
+                    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 7.500v5.500M12 16.500v.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" />
+                    </svg>
+                    <div>
+                      <p>{ERROR_MESSAGES[state.kind]}</p>
+                      <IonButton
+                        className="text-button"
+                        fill="clear"
+                        onClick={() => void lookup(state.word, language)}
+                      >
+                        Try again
+                      </IonButton>
+                    </div>
+                  </section>
+                )}
+              </div>
+
+              <HistoryList entries={history} onSelect={showFromHistory} onClear={clearHistory} />
+            </div>
+          </div>
+        </main>
       </IonContent>
     </IonPage>
   )

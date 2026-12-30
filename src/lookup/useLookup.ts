@@ -33,7 +33,7 @@ export function useLookup() {
 
     const { history, remember } = useVocabularyStore.getState()
     const saved = findInHistory(history, word, language)
-    if (saved && saved.example.status !== 'failed') {
+    if (saved && saved.description.status !== 'failed' && saved.example.status !== 'failed') {
       remember(saved)
       setState({ status: 'success', word, result: saved })
       return
@@ -49,6 +49,7 @@ export function useLookup() {
         getLanguage(language),
         controller.signal,
         (progress) => setState({ status: 'success', word, result: progress }),
+        saved,
       )
       remember(result)
       setState({ status: 'success', word, result })

@@ -1,0 +1,410 @@
+ion-toolbar {
+  --min-height: 56px;
+  --padding-start: var(--space-3);
+}
+
+ion-title {
+  padding-inline: var(--space-3);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.home {
+  height: 100%;
+}
+
+/* The update card takes its room from the tall cloth, so the form stays in view. */
+.home:has(> ion-card) {
+  --update-card: 128px;
+}
+
+.column {
+  max-width: 640px;
+  margin-inline: auto;
+  padding: 0 var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom));
+}
+
+/* ---- cloth ---- */
+
+.cloth {
+  --stitch: 5px;
+  position: relative;
+  transition: height 0.6s var(--ease-out);
+}
+
+.cloth-tall {
+  /* Everything the form and the hint leave free. */
+  height: max(
+    calc(var(--stitch) * 24),
+    calc(100% - 288px - var(--update-card, 0px) - env(safe-area-inset-bottom))
+  );
+}
+
+.cloth-medium {
+  height: max(calc(var(--stitch) * 24), 36%);
+}
+
+.cloth-line {
+  /* The zigzag edge and one line of figures. */
+  height: calc(var(--stitch) * 24);
+}
+
+.cloth-window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.cloth-window canvas {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+}
+
+.fringe {
+  position: absolute;
+  top: calc(100% - 0.5px);
+  left: 0;
+  width: 100%;
+}
+
+/* A gold thread running through the lowest row while a lookup is under way. */
+.shuttle {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 30%;
+  height: calc(var(--stitch) * 1);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--cloth-gold) 0 calc(var(--stitch) * 0.85),
+    transparent 0 var(--stitch)
+  );
+  animation: shuttle 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes shuttle {
+  from {
+    transform: translateX(-60%);
+  }
+  to {
+    transform: translateX(293%);
+  }
+}
+
+/* ---- search ---- */
+
+.search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4) var(--space-3);
+  padding-top: calc(40px + var(--space-3));
+}
+
+.word-field {
+  position: relative;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  border-bottom: 2px solid var(--ink);
+  transition: border-color 0.2s;
+}
+
+.word-field:focus-within {
+  border-color: var(--accent);
+}
+
+.word-field input {
+  flex: 1;
+  min-width: 0;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  caret-color: var(--accent);
+  font: 600 32px/1.2 var(--ion-font-family);
+  letter-spacing: -0.02em;
+}
+
+.word-field input::placeholder {
+  color: var(--muted);
+  font-weight: 400;
+  opacity: 1;
+}
+
+.clear-word {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: calc(-1 * var(--space-3));
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--muted);
+}
+
+.language {
+  --padding-start: 0;
+  --padding-end: 0;
+  --highlight-height: 0;
+  --border-width: 0;
+  min-height: 56px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.language::part(label) {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.language::part(icon) {
+  color: var(--ink);
+  opacity: 1;
+}
+
+.translate {
+  height: 56px;
+  min-height: 56px;
+  font-size: 17px;
+}
+
+.translate.button-disabled:not(.is-translating) {
+  --background: var(--disabled);
+  --color: var(--muted);
+}
+
+.translate.button-disabled {
+  opacity: 1;
+}
+
+.hint {
+  margin: var(--space-5) 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* ---- result ---- */
+
+.result {
+  padding-top: var(--space-6);
+}
+
+.answer p {
+  margin: 0 0 var(--space-1);
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.answer h1 {
+  margin: 0;
+  font-size: clamp(32px, 9vw, 40px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  animation: weave-in 0.35s var(--ease-out);
+}
+
+@keyframes weave-in {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+  to {
+    clip-path: inset(-10% -2% -10% 0);
+  }
+}
+
+.detail {
+  margin-top: var(--space-5);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.detail p {
+  margin: 0;
+}
+
+.detail .example-text {
+  margin-bottom: var(--space-1);
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.detail .headword {
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+}
+
+.senses {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+.senses:has(> :only-child) {
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.senses li::marker,
+.sense-label {
+  color: var(--muted);
+}
+
+.detail mark {
+  padding: 1px 3px;
+  border-radius: var(--radius-text);
+  background: var(--marker);
+  color: inherit;
+  font-weight: 700;
+}
+
+.detail .note {
+  margin-top: var(--space-3);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.detail .note:first-child {
+  margin-top: 0;
+  font-size: 15px;
+}
+
+.detail ion-skeleton-text {
+  height: 18px;
+  margin-block: var(--space-1) var(--space-2);
+  border-radius: var(--radius-text);
+}
+
+.failure {
+  display: flex;
+  gap: var(--space-3);
+  padding-top: var(--space-6);
+  color: var(--danger);
+  line-height: 1.5;
+}
+
+.failure p {
+  margin: 0;
+}
+
+/* ---- history ---- */
+
+.history {
+  padding-top: var(--space-6);
+}
+
+.history header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.history h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.history ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history li + li {
+  border-top: 1px solid var(--line);
+}
+
+.history li button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: baseline;
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-3) 0;
+  background: none;
+  color: var(--muted);
+  font: 400 16px/1.4 var(--ion-font-family);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.history-word {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.history-language {
+  min-width: 24px;
+  font-size: 13px;
+  text-align: end;
+}
+
+@media (hover: hover) {
+  .clear-word:hover,
+  .history li button:hover .history-word {
+    color: var(--accent);
+  }
+}
+
+/* ---- wide windows ---- */
+
+@media (min-width: 1024px) {
+  .column {
+    max-width: 1008px;
+  }
+
+  .cloth-tall {
+    height: calc(100% - 236px - var(--update-card, 0px));
+  }
+
+  .search {
+    grid-template-columns: minmax(0, 1fr) 200px 184px;
+    gap: var(--space-5);
+    align-items: end;
+  }
+
+  .word-field {
+    grid-column: auto;
+  }
+
+  /* History lines up with the language and button above it. */
+  .answers:has(.result, .failure) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 408px;
+    gap: var(--space-5);
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 760px) {
+  .cloth-line {
+    height: calc(var(--stitch) * 40);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloth {
+    transition: none;
+  }
+
+  .answer h1 {
+    animation: none;
+  }
+
+  /* Still shows that work is under way, without travelling. */
+  .shuttle {
+    width: 100%;
+    animation: none;
+  }
+}
