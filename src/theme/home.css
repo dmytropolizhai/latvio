@@ -213,24 +213,46 @@ ion-title {
   }
 }
 
-.example {
+.detail {
   margin-top: var(--space-5);
   font-size: 16px;
   line-height: 1.5;
 }
 
-.example p {
+.detail p {
   margin: 0;
 }
 
-.example .example-text {
+.detail .example-text {
   margin-bottom: var(--space-1);
   font-size: 19px;
   font-weight: 500;
   line-height: 1.4;
 }
 
-.example mark {
+.detail .headword {
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+}
+
+.senses {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+.senses:has(> :only-child) {
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.senses li::marker,
+.sense-label {
+  color: var(--muted);
+}
+
+.detail mark {
   padding: 1px 3px;
   border-radius: var(--radius-text);
   background: var(--marker);
@@ -238,18 +260,18 @@ ion-title {
   font-weight: 700;
 }
 
-.example .note {
+.detail .note {
   margin-top: var(--space-3);
   color: var(--muted);
   font-size: 13px;
 }
 
-.example .note:first-child {
+.detail .note:first-child {
   margin-top: 0;
   font-size: 15px;
 }
 
-.example ion-skeleton-text {
+.detail ion-skeleton-text {
   height: 18px;
   margin-block: var(--space-1) var(--space-2);
   border-radius: var(--radius-text);

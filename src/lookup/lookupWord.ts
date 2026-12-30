@@ -1,7 +1,14 @@
 import type { TargetLanguage } from '../domain/languages.ts'
 import { translate } from './mymemory.ts'
 import { findSentence } from './tatoeba.ts'
-import type { Example, ExampleOutcome, LookupProgress, LookupResult } from './types.ts'
+import { findDescription } from './tezaurs.ts'
+import type {
+  DescriptionOutcome,
+  Example,
+  ExampleOutcome,
+  LookupProgress,
+  LookupResult,
+} from './types.ts'
 import { findUsage } from './wiktionary.ts'
 
 type Attempt<T> = { value: T | null; failed: boolean }
@@ -63,27 +70,58 @@ async function findExample(
   }
 }
 
+async function describe(word: string, signal: AbortSignal): Promise<DescriptionOutcome> {
+  const { value, failed } = await attempt(findDescription(word, signal))
+  if (value) return { status: 'found', description: value }
+  return { status: failed ? 'failed' : 'none' }
+}
+
 /**
- * Translates a Latvian word and finds an example sentence for it.
+ * Translates a Latvian word, describes it in Latvian and finds an example
+ * sentence for it.
  *
- * The translation usually arrives well before the example, so it is reported
- * through `onTranslated` as soon as it is known. A missing or failed example
- * never fails the lookup: the translation is what the user asked for first.
+ * Each part is reported through `onProgress` as soon as it is known. Only the
+ * translation can fail the lookup: it is what the user asked for first.
+ * Parts already present in `saved` are reused instead of fetched again.
  */
 export async function lookupWord(
   word: string,
   language: TargetLanguage,
   signal: AbortSignal,
-  onTranslated?: (progress: LookupProgress) => void,
+  onProgress?: (progress: LookupProgress) => void,
+  saved?: LookupResult,
 ): Promise<LookupResult> {
-  const example = findExample(word, language, signal)
-  const translation = await translate(word, language.code, signal)
-  const lookup = { word, language: language.code, translation }
+  const pendingDescription =
+    saved && saved.description.status !== 'failed' ? saved.description : describe(word, signal)
+  const pendingExample =
+    saved && saved.example.status !== 'failed' ? saved.example : findExample(word, language, signal)
+  const translation = saved?.translation ?? (await translate(word, language.code, signal))
+
+  let progress: LookupProgress = {
+    word,
+    language: language.code,
+    translation,
+    description: { status: 'loading' },
+    example: { status: 'loading' },
+  }
+  function report(part: Partial<LookupProgress>): void {
+    if (signal.aborted) return
+    progress = { ...progress, ...part }
+    onProgress?.(progress)
+  }
+  report({})
+
+  const [description, example] = await Promise.all([
+    Promise.resolve(pendingDescription).then((description) => {
+      report({ description })
+      return description
+    }),
+    Promise.resolve(pendingExample).then((example) => {
+      report({ example })
+      return example
+    }),
+  ])
 
   signal.throwIfAborted()
-  onTranslated?.({ ...lookup, example: { status: 'loading' } })
-
-  const result: LookupResult = { ...lookup, example: await example }
-  signal.throwIfAborted()
-  return result
+  return { word, language: language.code, translation, description, example }
 }

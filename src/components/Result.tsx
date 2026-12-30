@@ -24,31 +24,63 @@ function ExampleSentence({ example }: { example: Example }) {
   )
 }
 
+function Loading({ label }: { label: string }) {
+  return (
+    <div aria-busy="true" aria-label={label}>
+      <IonSkeletonText animated style={{ width: '80%' }} />
+      <IonSkeletonText animated style={{ width: '55%' }} />
+    </div>
+  )
+}
+
+function LoadFailed({ what, onRetry }: { what: string; onRetry: () => void }) {
+  return (
+    <>
+      <p className="note">The {what} couldn't be loaded.</p>
+      <IonButton className="text-button" fill="clear" onClick={onRetry}>
+        Try again
+      </IonButton>
+    </>
+  )
+}
+
+function DescriptionSection({ result, onRetry }: ResultProps) {
+  const outcome = result.description
+
+  if (outcome.status === 'loading') return <Loading label="Loading the description" />
+  if (outcome.status === 'none') return <p className="note">No Latvian description found.</p>
+  if (outcome.status === 'failed') return <LoadFailed what="description" onRetry={onRetry} />
+
+  const { headword, senses } = outcome.description
+  return (
+    <>
+      {headword.toLocaleLowerCase('lv') !== result.word && (
+        <p className="headword" lang="lv">
+          {headword}
+        </p>
+      )}
+      <ol className="senses" lang="lv">
+        {senses.map((sense, index) => (
+          <li key={index}>
+            {sense.label && <span className="sense-label">({sense.label}) </span>}
+            {sense.gloss}
+          </li>
+        ))}
+      </ol>
+      <p className="note">Description from Tēzaurs.lv (CC BY-SA 4.0)</p>
+    </>
+  )
+}
+
 function ExampleSection({ result, onRetry }: ResultProps) {
   const outcome = result.example
 
-  if (outcome.status === 'loading') {
-    return (
-      <div aria-busy="true" aria-label="Loading an example sentence">
-        <IonSkeletonText animated style={{ width: '80%' }} />
-        <IonSkeletonText animated style={{ width: '55%' }} />
-      </div>
-    )
-  }
-
+  if (outcome.status === 'loading') return <Loading label="Loading an example sentence" />
   if (outcome.status === 'none') {
     return <p className="note">No example sentence found for this word.</p>
   }
-
   if (outcome.status === 'failed') {
-    return (
-      <>
-        <p className="note">The example sentence couldn't be loaded.</p>
-        <IonButton className="text-button" fill="clear" onClick={onRetry}>
-          Try again
-        </IonButton>
-      </>
-    )
+    return <LoadFailed what="example sentence" onRetry={onRetry} />
   }
 
   const { example } = outcome
@@ -69,12 +101,15 @@ function ExampleSection({ result, onRetry }: ResultProps) {
 export function Result({ result, onRetry }: ResultProps) {
   return (
     <section className="result" aria-label="Translation">
-      {/* Keyed by word, so a new answer is revealed and a late example is not. */}
+      {/* Keyed by word, so a new answer is revealed and later details are not. */}
       <div key={`${result.language}:${result.word}`} className="answer">
         <p lang="lv">{result.word}</p>
         <h1 lang={result.language}>{result.translation}</h1>
       </div>
-      <div className="example">
+      <div className="detail">
+        <DescriptionSection result={result} onRetry={onRetry} />
+      </div>
+      <div className="detail">
         <ExampleSection result={result} onRetry={onRetry} />
       </div>
     </section>

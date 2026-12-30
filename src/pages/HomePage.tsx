@@ -26,7 +26,8 @@ export function HomePage() {
   const { state, lookup } = useLookup()
   const isBusy =
     state.status === 'loading' ||
-    (state.status === 'success' && state.result.example.status === 'loading')
+    (state.status === 'success' &&
+      (state.result.description.status === 'loading' || state.result.example.status === 'loading'))
   const isFirstVisit = state.status === 'idle' && history.length === 0
 
   function changeLanguage(next: TargetLanguageCode) {
@@ -68,7 +69,7 @@ export function HomePage() {
 
             {isFirstVisit && (
               <p className="hint">
-                Type a Latvian word to see its translation and an example sentence.
+                Type a Latvian word to see its translation, meaning and an example sentence.
               </p>
             )}
 
