@@ -56,7 +56,13 @@ export const useVocabularyStore = create<VocabularyState>()(
         return {
           ...current,
           language: isTargetLanguageCode(saved.language) ? saved.language : current.language,
-          history: Array.isArray(saved.history) ? saved.history : current.history,
+          history: Array.isArray(saved.history)
+            ? // Words saved before descriptions existed get theirs on the next lookup.
+              saved.history.map((entry) => ({
+                ...entry,
+                description: entry.description ?? { status: 'failed' },
+              }))
+            : current.history,
         }
       },
     },

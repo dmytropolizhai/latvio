@@ -37,7 +37,8 @@ export function HomePage() {
   const searchbar = useRef<HTMLIonSearchbarElement>(null)
   const isBusy =
     state.status === 'loading' ||
-    (state.status === 'success' && state.result.example.status === 'loading')
+    (state.status === 'success' &&
+      (state.result.description.status === 'loading' || state.result.example.status === 'loading'))
 
   async function submit() {
     const input = await searchbar.current?.getInputElement()
@@ -102,7 +103,7 @@ export function HomePage() {
         {state.status === 'idle' && history.length === 0 && (
           <IonText color="medium">
             <p className="ion-padding ion-text-center">
-              Type a Latvian word to see its translation and an example sentence.
+              Type a Latvian word to see its translation, meaning and an example sentence.
             </p>
           </IonText>
         )}
