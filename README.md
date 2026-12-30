@@ -33,6 +33,48 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 After changing anything in `src/`, run `pnpm android:sync` (the two commands
 above do it for you) so the Android project gets the new web build.
 
+## Releases and updates
+
+On start (and again when reopened after six hours) the app asks GitHub for the
+[latest release](https://github.com/dmytropolizhai/latvio/releases/latest). If
+its version is higher than the installed one and it has an `.apk` attached, the
+app offers to download and install it. Drafts and pre-releases are ignored.
+
+### One-time setup: the signing key
+
+Android only installs an update signed with the same key as the installed app.
+Back this key up: if it is lost, users have to uninstall the app to get newer
+versions.
+
+```sh
+keytool -genkeypair -keystore android/latvio.jks -alias latvio \
+  -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Then create `android/keystore.properties` (both files are ignored by git):
+
+```properties
+storeFile=latvio.jks
+storePassword=...
+keyAlias=latvio
+keyPassword=...
+```
+
+### Publishing a release
+
+1. Raise `version` in `package.json`, for example to `0.2.0`, and push it. The
+   Android version name and code are derived from it.
+2. Build the signed APK and publish it with the matching tag:
+
+```sh
+pnpm android:release
+gh release create v0.2.0 --generate-notes \
+  android/app/build/outputs/apk/release/app-release.apk
+```
+
+Give users this APK from the start: a debug build is signed with a different
+key and can't be updated to a release.
+
 ## Where the words come from
 
 All four services are free and need no API key.
@@ -58,6 +100,7 @@ proxy it through `/tezaurs/`.
 ```
 src/domain/languages.ts   target languages and their service codes
 src/lookup/               one client per service + lookupWord, which combines them
+src/update/               finds, downloads and installs new releases
 src/store/vocabulary.ts   selected language and recent words (persisted)
 src/cloth/                the woven cloth: word -> pattern, and its animation
 src/theme/                colour, type and spacing tokens; styles of the screen

@@ -4,6 +4,7 @@ import { Cloth } from '../cloth/Cloth.tsx'
 import { HistoryList } from '../components/HistoryList.tsx'
 import { Result } from '../components/Result.tsx'
 import { SearchForm } from '../components/SearchForm.tsx'
+import { UpdateCard } from '../components/UpdateCard.tsx'
 import type { TargetLanguageCode } from '../domain/languages.ts'
 import { normalizeWord } from '../lookup/text.ts'
 import type { LookupErrorKind, LookupResult } from '../lookup/types.ts'
@@ -51,6 +52,7 @@ export function HomePage() {
 
       <IonContent>
         <main className="home">
+          <UpdateCard />
           <Cloth
             word={normalizeWord(query) || 'latvio'}
             size={isFirstVisit ? 'tall' : state.status === 'idle' ? 'medium' : 'line'}

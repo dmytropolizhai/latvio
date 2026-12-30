@@ -32,10 +32,10 @@ A Latvian-first lookup that answers with the word used in a sentence, preferring
 - Ships as an Android app only: a React web build wrapped with Capacitor. The browser build is for development. No iOS work.
 - UI has its own look (tokens in `src/theme`, the woven cloth in `src/cloth`) on top of Ionic in Material Design mode. Ionic still provides the page, header, scrolling, buttons, select and loading placeholders.
 - Only free services with no API key. Currently MyMemory (translation, about 5,000 characters a day per IP address), Tēzaurs.lv (Latvian descriptions, read from its public pages), Tatoeba (example sentences) and English Wiktionary (fallback examples).
-- No accounts and no backend. Data stays on the device; the app talks only to the public word services.
+- No accounts and no backend. Data stays on the device; the app talks only to the public word services and to GitHub, which it asks for new releases.
 - Target languages: Ukrainian (default), Russian, English, German, Polish, Lithuanian, Estonian, Spanish, French, Italian.
 - The interface is currently English. Whether it stays English or gets localised is undecided.
-- Publishing (Play Store, signing, release pipeline) is out of scope.
+- Releases are signed APKs on GitHub, and the app offers newer ones itself. Play Store publishing and an automated release pipeline are out of scope.
 
 ## Brand Commitments
 

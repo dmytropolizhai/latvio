@@ -14,6 +14,11 @@ ion-title {
   height: 100%;
 }
 
+/* The update card takes its room from the tall cloth, so the form stays in view. */
+.home:has(> ion-card) {
+  --update-card: 128px;
+}
+
 .column {
   max-width: 640px;
   margin-inline: auto;
@@ -30,7 +35,10 @@ ion-title {
 
 .cloth-tall {
   /* Everything the form and the hint leave free. */
-  height: max(calc(var(--stitch) * 24), calc(100% - 288px - env(safe-area-inset-bottom)));
+  height: max(
+    calc(var(--stitch) * 24),
+    calc(100% - 288px - var(--update-card, 0px) - env(safe-area-inset-bottom))
+  );
 }
 
 .cloth-medium {
@@ -358,7 +366,7 @@ ion-title {
   }
 
   .cloth-tall {
-    height: calc(100% - 236px);
+    height: calc(100% - 236px - var(--update-card, 0px));
   }
 
   .search {
