@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vitest'
+import { pickTranslation } from './mymemory.ts'
+import { pickSentence } from './tatoeba.ts'
+import { decodeEntities, findWord, htmlToText, normalizeWord, splitAtWord } from './text.ts'
+import { pickUsage } from './wiktionary.ts'
+
+describe('normalizeWord', () => {
+  it('lowercases and trims, keeping Latvian diacritics', () => {
+    expect(normalizeWord('  Māja ')).toBe('māja')
+    expect(normalizeWord('ĶIRSIS')).toBe('ķirsis')
+  })
+
+  it('drops punctuation and search operators', () => {
+    expect(normalizeWord('"labu   rītu!"')).toBe('labu rītu')
+    expect(normalizeWord('=māja*')).toBe('māja')
+    expect(normalizeWord('?!')).toBe('')
+  })
+})
+
+describe('findWord', () => {
+  it('matches whole words only, ignoring case', () => {
+    expect(findWord('Māja ir liela.', 'māja')).toEqual({ start: 0, end: 4 })
+    expect(findWord('Viņš ir mājās.', 'māja')).toBeNull()
+    expect(findWord('Šī ir Āra durvis', 'āra')).toEqual({ start: 6, end: 9 })
+  })
+})
+
+describe('splitAtWord', () => {
+  it('splits around the highlighted form', () => {
+    expect(splitAtWord('Šī māja ir mana.', 'māja')).toEqual({
+      before: 'Šī ',
+      match: 'māja',
+      after: ' ir mana.',
+    })
+  })
+
+  it('gives up when the form is absent or unknown', () => {
+    expect(splitAtWord('Šī māja ir mana.', 'galds')).toBeNull()
+    expect(splitAtWord('Šī māja ir mana.', null)).toBeNull()
+  })
+})
+
+describe('html helpers', () => {
+  it('decodes named and numeric entities', () => {
+    expect(decodeEntities('it&#39;s &amp; &quot;ok&quot; &#x41; &unknown;')).toBe(
+      'it\'s & "ok" A &unknown;',
+    )
+  })
+
+  it('strips tags', () => {
+    expect(htmlToText('ieslēgt <b>ledusskapi</b>')).toBe('ieslēgt ledusskapi')
+  })
+})
+
+describe('pickTranslation', () => {
+  it('prefers the machine translation over noisy memories', () => {
+    const response = {
+      responseData: { translatedText: '- Book.' },
+      matches: [
+        { segment: 'Grāmatu.', translation: '- Book.', 'created-by': 'Public_Corpora' },
+        { segment: 'grāmatu', translation: 'book', 'created-by': 'MT!' },
+      ],
+    }
+    expect(pickTranslation(response, 'grāmatu')).toBe('book')
+  })
+
+  it('falls back to an exact memory and strips stray punctuation', () => {
+    const response = {
+      responseData: { translatedText: 'running.' },
+      matches: [
+        { segment: 'skriet.', translation: 'running.', 'created-by': 'MateCat' },
+        { segment: 'Skriet', translation: 'Run.', 'created-by': 'MateCat' },
+      ],
+    }
+    expect(pickTranslation(response, 'skriet')).toBe('Run')
+  })
+
+  it('keeps sentence punctuation', () => {
+    const response = { responseData: { translatedText: 'This house is mine.' } }
+    expect(pickTranslation(response, 'Šī māja ir mana.')).toBe('This house is mine.')
+  })
+
+  it('returns null when there is nothing usable', () => {
+    expect(pickTranslation({ responseData: { translatedText: '' } }, 'māja')).toBeNull()
+  })
+})
+
+describe('pickSentence', () => {
+  it('prefers a real sentence and its direct translation', () => {
+    const sentences = [
+      { text: 'Viņa māja.', translations: [{ text: 'Її будинок.', is_direct: true }] },
+      {
+        text: 'Šī māja ir mana.',
+        translations: [
+          { text: 'Цей будинок належить мені.', is_direct: false },
+          { text: 'Цей будинок мій.', is_direct: true },
+        ],
+      },
+    ]
+    expect(pickSentence(sentences, 'māja')).toEqual({
+      text: 'Šī māja ir mana.',
+      translation: 'Цей будинок мій.',
+    })
+  })
+
+  it('prefers a translated sentence over a shorter untranslated one', () => {
+    const sentences = [
+      { text: 'Tā ir māja.', translations: [] },
+      { text: 'Šī māja ir ļoti veca.', translations: [{ text: 'Цей будинок дуже старий.' }] },
+    ]
+    expect(pickSentence(sentences, 'māja')).toEqual({
+      text: 'Šī māja ir ļoti veca.',
+      translation: 'Цей будинок дуже старий.',
+    })
+  })
+
+  it('falls back to an untranslated sentence', () => {
+    expect(pickSentence([{ text: 'Viņa māja.' }, { text: 'Tā ir māja.' }], 'māja')).toEqual({
+      text: 'Tā ir māja.',
+      translation: null,
+    })
+  })
+
+  it('skips sentences that only contain another form of the word', () => {
+    expect(pickSentence([{ text: 'Es esmu mājās.' }], 'māja')).toBeNull()
+  })
+})
+
+describe('pickUsage', () => {
+  it('picks a phrase-like example and the bolded form', () => {
+    const response = {
+      lv: [
+        {
+          definitions: [
+            {
+              parsedExamples: [
+                { example: 'darba <b>galds</b>', translation: 'work <b>table</b>' },
+                {
+                  example: 'četrstūrains, apaļš, garš <b>galds</b>',
+                  translation: 'rectangular, round, long <b>table</b>',
+                },
+                {
+                  example: 'izņemt grāmatu no <b>galda</b>',
+                  translation: 'to take a book from the <b>table</b>',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    }
+    expect(pickUsage(response)).toEqual({
+      text: 'izņemt grāmatu no galda',
+      highlight: 'galda',
+      english: 'to take a book from the table',
+    })
+  })
+
+  it('returns null for entries without Latvian examples', () => {
+    expect(pickUsage({})).toBeNull()
+    expect(pickUsage({ lv: [{ definitions: [{}] }] })).toBeNull()
+  })
+})
