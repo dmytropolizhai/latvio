@@ -18,16 +18,36 @@ export type ExampleOutcome =
   | { status: 'none' }
   | { status: 'failed' }
 
+export type Sense = {
+  gloss: string
+  /** Usage note such as "sarunvaloda" (colloquial), if the sense has one. */
+  label: string | null
+}
+
+/** What a word means, in Latvian. */
+export type Description = {
+  /** The dictionary entry, which differs from the looked-up word for inflected forms. */
+  headword: string
+  senses: Sense[]
+}
+
+export type DescriptionOutcome =
+  | { status: 'found'; description: Description }
+  | { status: 'none' }
+  | { status: 'failed' }
+
 /** A finished lookup; this is what the history stores. */
 export type LookupResult = {
   word: string
   language: TargetLanguageCode
   translation: string
+  description: DescriptionOutcome
   example: ExampleOutcome
 }
 
-/** A lookup as shown on screen: the example can still be on its way. */
-export type LookupProgress = Omit<LookupResult, 'example'> & {
+/** A lookup as shown on screen: the description and example can still be on their way. */
+export type LookupProgress = Omit<LookupResult, 'description' | 'example'> & {
+  description: DescriptionOutcome | { status: 'loading' }
   example: ExampleOutcome | { status: 'loading' }
 }
 

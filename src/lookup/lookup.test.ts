@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pickTranslation } from './mymemory.ts'
 import { pickSentence } from './tatoeba.ts'
+import { parseEntry } from './tezaurs.ts'
 import { decodeEntities, findWord, htmlToText, normalizeWord, splitAtWord } from './text.ts'
 import { pickUsage } from './wiktionary.ts'
 
@@ -159,5 +160,44 @@ describe('pickUsage', () => {
   it('returns null for entries without Latvian examples', () => {
     expect(pickUsage({})).toBeNull()
     expect(pickUsage({ lv: [{ definitions: [{}] }] })).toBeNull()
+  })
+})
+
+describe('parseEntry', () => {
+  const sense = (id: string, gloss: string, label = '') =>
+    `<div class="dict_Sense" id="${id}"><span class="dict_SenseNumber">1.</span>` +
+    (label && `<span class="dict_Verbalization">${label}</span> `) +
+    `<span class="dict_Gloss">${gloss}</span> </div>`
+  const head =
+    '<span class="sv_VR" data-test-id="entryNameTitle">māja<sup>1</sup></span>'
+
+  it('reads the headword and the first three top-level senses with their labels', () => {
+    const html = [
+      head,
+      sense('s1', 'Celtne &quot;dzīvošanai&quot;.'),
+      sense('s1.1', 'Apakšnozīme.'),
+      sense('s2', '<a href="/sēta:1">Sēta<sub>2</sub></a>.', 'apvidvārds'),
+      sense('s3', 'Mājoklis.', 'forma: <span class="operator">vai</span> cita'),
+      sense('s4', 'Ceturtā.'),
+    ].join('')
+    expect(parseEntry(html).description).toEqual({
+      headword: 'māja',
+      senses: [
+        { gloss: 'Celtne "dzīvošanai".', label: null },
+        { gloss: 'Sēta.', label: 'apvidvārds' },
+        { gloss: 'Mājoklis.', label: 'forma: vai cita' },
+      ],
+    })
+  })
+
+  it('reads an entry with a single, unnumbered sense', () => {
+    const html =
+      head + '<div class="dict_Sense" id="s1"><span class="dict_Gloss">Saiklis.</span></div>'
+    expect(parseEntry(html).description?.senses).toEqual([{ gloss: 'Saiklis.', label: null }])
+  })
+
+  it('points to the base word on the page of an inflected form', () => {
+    const html = '<span>forma šķirklī </span><a href="/m%C4%81ja:1" style="x">māja</a>'
+    expect(parseEntry(html)).toEqual({ description: null, baseForm: 'm%C4%81ja:1' })
   })
 })
