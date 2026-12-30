@@ -81,6 +81,30 @@ describe('pickTranslation', () => {
     expect(pickTranslation(response, 'Šī māja ir mana.')).toBe('This house is mine.')
   })
 
+  const garbled = (text: string) => String.fromCharCode(...new TextEncoder().encode(text))
+
+  it('prefers an intact memory over a double-encoded one', () => {
+    const response = {
+      responseData: { translatedText: garbled('Тестувати...') },
+      matches: [
+        { segment: 'Tests', translation: garbled('Тестувати...') },
+        { segment: 'Tests', translation: 'Тест' },
+      ],
+    }
+    expect(pickTranslation(response, 'tests')).toBe('Тест')
+  })
+
+  it('repairs a double-encoded translation when it is the only one', () => {
+    // "Р" ends in the byte 0xA0, which trimming would otherwise eat.
+    const response = { responseData: { translatedText: garbled('СССР') } }
+    expect(pickTranslation(response, 'psrs')).toBe('СССР')
+  })
+
+  it('leaves accented Latin text alone', () => {
+    const response = { responseData: { translatedText: 'café' } }
+    expect(pickTranslation(response, 'kafejnīca')).toBe('café')
+  })
+
   it('returns null when there is nothing usable', () => {
     expect(pickTranslation({ responseData: { translatedText: '' } }, 'māja')).toBeNull()
   })

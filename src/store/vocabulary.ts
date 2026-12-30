@@ -5,6 +5,7 @@ import {
   isTargetLanguageCode,
   type TargetLanguageCode,
 } from '../domain/languages.ts'
+import { isMojibake } from '../lookup/text.ts'
 import type { LookupResult } from '../lookup/types.ts'
 
 const HISTORY_LIMIT = 50
@@ -58,10 +59,13 @@ export const useVocabularyStore = create<VocabularyState>()(
           language: isTargetLanguageCode(saved.language) ? saved.language : current.language,
           history: Array.isArray(saved.history)
             ? // Words saved before descriptions existed get theirs on the next lookup.
-              saved.history.map((entry) => ({
-                ...entry,
-                description: entry.description ?? { status: 'failed' },
-              }))
+              // Garbled translations are dropped so that they get fetched again.
+              saved.history
+                .filter((entry) => !isMojibake(entry.translation))
+                .map((entry) => ({
+                  ...entry,
+                  description: entry.description ?? { status: 'failed' },
+                }))
             : current.history,
         }
       },
