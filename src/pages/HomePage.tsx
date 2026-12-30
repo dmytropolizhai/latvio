@@ -15,6 +15,7 @@ import { useRef, useState } from 'react'
 import { HistoryList } from '../components/HistoryList.tsx'
 import { LanguageSelect } from '../components/LanguageSelect.tsx'
 import { ResultCard } from '../components/ResultCard.tsx'
+import { UpdateCard } from '../components/UpdateCard.tsx'
 import type { TargetLanguageCode } from '../domain/languages.ts'
 import type { LookupErrorKind, LookupResult } from '../lookup/types.ts'
 import { useLookup } from '../lookup/useLookup.ts'
@@ -87,6 +88,7 @@ export function HomePage() {
       </IonHeader>
 
       <IonContent>
+        <UpdateCard />
         <LanguageSelect value={language} onChange={changeLanguage} />
 
         <div className="ion-padding-horizontal">
