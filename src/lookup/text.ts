@@ -7,6 +7,12 @@ const HTML_ENTITIES: Record<string, string> = {
   nbsp: ' ',
 }
 
+const utf8 = new TextDecoder('utf-8', { fatal: true })
+
+function latin1Bytes(text: string): Uint8Array {
+  return Uint8Array.from(text, (char) => char.charCodeAt(0))
+}
+
 /** What the user typed, reduced to a clean lowercase word or phrase. */
 export function normalizeWord(input: string): string {
   return input
@@ -27,6 +33,25 @@ export function decodeEntities(text: string): string {
     }
     return HTML_ENTITIES[body.toLowerCase()] ?? entity
   })
+}
+
+/**
+ * Whether `text` is UTF-8 that was read as Latin-1 ("Ð¢ÐµÑÑ" for "Тест").
+ * Real Latin-1 text such as "café" is not valid UTF-8, so it doesn't count.
+ */
+export function isMojibake(text: string): boolean {
+  if (!/[\u0080-\u00ff]/.test(text) || /[\u0100-\u{10ffff}]/u.test(text)) return false
+  try {
+    utf8.decode(latin1Bytes(text))
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Undoes the double encoding of `isMojibake` text; other text is returned as is. */
+export function repairMojibake(text: string): string {
+  return isMojibake(text) ? utf8.decode(latin1Bytes(text)) : text
 }
 
 export function htmlToText(html: string): string {

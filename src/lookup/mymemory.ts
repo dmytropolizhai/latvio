@@ -1,6 +1,6 @@
 import type { TargetLanguageCode } from '../domain/languages.ts'
 import { getJson } from './http.ts'
-import { decodeEntities, wordCount } from './text.ts'
+import { decodeEntities, isMojibake, repairMojibake, wordCount } from './text.ts'
 import { LookupError } from './types.ts'
 
 const ENDPOINT = 'https://api.mymemory.translated.net/get'
@@ -25,7 +25,8 @@ function sameText(a: string, b: string): boolean {
 
 /** Translation memories of single words often carry stray punctuation ("- Book."). */
 function tidy(translation: string, source: string): string {
-  const text = decodeEntities(translation).trim()
+  // Repaired before trimming, which would cut off bytes of the last letter.
+  const text = decodeEntities(repairMojibake(translation)).trim()
   if (wordCount(source) > 1) return text
   return text.replace(/^[-–—\s"'«„“]+/u, '').replace(/[\s.,;:!"'»“”]+$/u, '')
 }
@@ -34,17 +35,24 @@ function tidy(translation: string, source: string): string {
  * MyMemory mixes machine translation with crowd-sourced translation memories.
  * The machine result is the most consistent one; memories that match the query
  * exactly come second, and the service's own pick is the last resort.
+ * Some memories are stored double-encoded; those lose to any intact candidate.
  */
 export function pickTranslation(response: MyMemoryResponse, source: string): string | null {
   const matches = response.matches ?? []
   const candidates = [
     matches.find((match) => match['created-by'] === MACHINE_TRANSLATION_AUTHOR)?.translation,
-    matches.find((match) => match.segment && sameText(match.segment, source))?.translation,
+    ...matches
+      .filter((match) => match.segment && sameText(match.segment, source))
+      .map((match) => match.translation),
     response.responseData?.translatedText,
-  ]
+  ].filter((candidate) => candidate !== undefined && candidate !== null)
 
-  for (const candidate of candidates) {
-    const translation = candidate ? tidy(candidate, source) : ''
+  const intactFirst = [
+    ...candidates.filter((candidate) => !isMojibake(candidate)),
+    ...candidates.filter(isMojibake),
+  ]
+  for (const candidate of intactFirst) {
+    const translation = tidy(candidate, source)
     if (translation) return translation
   }
   return null
