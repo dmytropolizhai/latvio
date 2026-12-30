@@ -30,7 +30,7 @@ A Latvian-first lookup that answers with the word used in a sentence, preferring
 ## Capabilities and Constraints
 
 - Ships as an Android app only: a React web build wrapped with Capacitor. The browser build is for development. No iOS work.
-- UI is built from stock Ionic components in Material Design mode with the default theme. No custom design layer.
+- UI has its own look (tokens in `src/theme`, the woven cloth in `src/cloth`) on top of Ionic in Material Design mode. Ionic still provides the page, header, scrolling, buttons, select and loading placeholders.
 - Only free services with no API key. Currently MyMemory (translation, about 5,000 characters a day per IP address), Tatoeba (example sentences) and English Wiktionary (fallback examples).
 - No accounts and no backend. Data stays on the device; the app talks only to the public word services.
 - Target languages: Ukrainian (default), Russian, English, German, Polish, Lithuanian, Estonian, Spanish, French, Italian.
@@ -41,6 +41,8 @@ A Latvian-first lookup that answers with the word used in a sentence, preferring
 
 - Name: Latvio.
 - No logo or other brand assets have been supplied.
+- Visual identity: a woven belt in carmine, white and gold. Each letter of the word on screen is one figure; letters with diacritics get a gold centre. No mascots.
+- Figures must stay mirrored on both axes: rotational folk figures can read as a swastika.
 
 ## Evidence on Hand
 
@@ -53,5 +55,6 @@ A Latvian-first lookup that answers with the word used in a sentence, preferring
 1. Lookup comes first. Nothing added later may slow the path from a typed word to its meaning.
 2. The translation never waits on the example, and a missing example never fails the lookup.
 3. Say where an answer came from: credit sources and mark machine translation.
-4. Use what the stock design system already offers before building anything custom.
-5. Stay free and self-contained: no keys, no accounts, no server to run.
+4. Use what Ionic already offers for behaviour before building anything custom; the look comes from the tokens in `src/theme`.
+5. Decoration never delays an answer, and everything it shows is also there as text.
+6. Stay free and self-contained: no keys, no accounts, no server to run.

@@ -7,8 +7,8 @@ for development.
 ## Stack
 
 - React + Vite + TypeScript, Zustand for the saved language and recent words
-- [Ionic](https://ionicframework.com) components in Material Design mode with
-  the stock theme, so there is no custom design layer
+- [Ionic](https://ionicframework.com) components in Material Design mode, with
+  Latvio's own colours, type and layout on top (`src/theme`)
 - [Capacitor](https://capacitorjs.com) wraps the web build into the Android app
 
 ## Run it
@@ -53,7 +53,9 @@ and answered from there next time.
 src/domain/languages.ts   target languages and their service codes
 src/lookup/               one client per service + lookupWord, which combines them
 src/store/vocabulary.ts   selected language and recent words (persisted)
-src/pages, src/components the single screen, built from Ionic components
+src/cloth/                the woven cloth: word -> pattern, and its animation
+src/theme/                colour, type and spacing tokens; styles of the screen
+src/pages, src/components the single screen
 android/                  Capacitor's Android project
 ```
 
