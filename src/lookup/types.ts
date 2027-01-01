@@ -24,16 +24,37 @@ export type Sense = {
   label: string | null
 }
 
+export type Tense = 'present' | 'past' | 'future'
+/** "viņš" stands for the whole 3rd person, whose singular and plural are the same. */
+export type Person = 'es' | 'tu' | 'viņš' | 'mēs' | 'jūs'
+export type Mood = 'imperative' | 'conditional' | 'debitive' | 'reported'
+export type ConjugationClass = '1' | '2' | '3' | 'irregular'
+
+/** The forms of a verb. A list holds the variants of one form ("iesiet", "iesit"). */
+export type Conjugation = {
+  infinitive: string
+  class: ConjugationClass | null
+  tenses: Record<Tense, Record<Person, string[]>>
+  moods: Record<Mood, string[]>
+}
+
 /** What a word means, in Latvian. */
 export type Description = {
   /** The dictionary entry, which differs from the looked-up word for inflected forms. */
   headword: string
   senses: Sense[]
+  /** Synonyms, closest first. */
+  similar: string[]
+  /** Other words the looked-up form belongs to: "roku" is from "rakt", "roka" and "roks". */
+  otherBases: string[]
+  /** Only for verbs and their forms. */
+  conjugation: Conjugation | null
 }
 
 export type DescriptionOutcome =
   | { status: 'found'; description: Description }
-  | { status: 'none' }
+  /** `suggestions` are existing words with a similar spelling. */
+  | { status: 'none'; suggestions: string[] }
   | { status: 'failed' }
 
 /** A finished lookup; this is what the history stores. */

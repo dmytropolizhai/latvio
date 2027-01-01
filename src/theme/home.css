@@ -221,6 +221,20 @@ ion-title {
   }
 }
 
+.result > .text-button {
+  margin-top: var(--space-2);
+}
+
+.text-button .icon {
+  width: 20px;
+  height: 20px;
+  margin-inline-end: var(--space-2);
+}
+
+.icon-filled {
+  fill: currentColor;
+}
+
 .detail {
   margin-top: var(--space-5);
   font-size: 16px;
@@ -255,6 +269,45 @@ ion-title {
   list-style: none;
 }
 
+.word-link {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted var(--muted) 1px;
+  text-underline-offset: 4px;
+}
+
+.unbroken {
+  white-space: nowrap;
+}
+
+.word-links {
+  margin-top: var(--space-3);
+}
+
+.word-links h2 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.word-links ul {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Tall enough to tap: these stand alone, unlike the words of a sentence. */
+.word-links .word-link {
+  min-height: 40px;
+  font-weight: 600;
+}
+
 .senses li::marker,
 .sense-label {
   color: var(--muted);
@@ -285,6 +338,69 @@ ion-title {
   border-radius: var(--radius-text);
 }
 
+/* ---- segments and conjugation ---- */
+
+ion-segment {
+  border-bottom: 1px solid var(--line);
+}
+
+ion-segment-button {
+  --color: var(--muted);
+  --color-checked: var(--accent);
+  --indicator-color: var(--accent);
+  --padding-start: var(--space-1);
+  --padding-end: var(--space-1);
+  min-width: 0;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.conjugation h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.conjugation h2 small {
+  margin-inline-start: var(--space-2);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.conjugation ion-segment {
+  margin-top: var(--space-2);
+}
+
+.conjugation table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.conjugation tr + tr {
+  border-top: 1px solid var(--line);
+}
+
+.conjugation :is(th, td) {
+  padding: var(--space-2) 0;
+  text-align: start;
+  vertical-align: baseline;
+}
+
+.conjugation th {
+  width: 112px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.conjugation td {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .failure {
   display: flex;
   gap: var(--space-3);
@@ -297,35 +413,23 @@ ion-title {
   margin: 0;
 }
 
-/* ---- history ---- */
+/* ---- recent words and dictionary ---- */
 
-.history {
+.word-lists {
   padding-top: var(--space-6);
 }
 
-.history header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.history h2 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.history ul {
+.word-lists ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.history li + li {
+.word-lists li + li {
   border-top: 1px solid var(--line);
 }
 
-.history li button {
+.word-lists li button {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: var(--space-3);
@@ -340,12 +444,12 @@ ion-title {
   overflow-wrap: anywhere;
 }
 
-.history-word {
+.word-lists .word {
   color: var(--ink);
   font-weight: 600;
 }
 
-.history-language {
+.word-language {
   min-width: 24px;
   font-size: 13px;
   text-align: end;
@@ -353,7 +457,7 @@ ion-title {
 
 @media (hover: hover) {
   .clear-word:hover,
-  .history li button:hover .history-word {
+  .word-lists li button:hover .word {
     color: var(--accent);
   }
 }
@@ -379,7 +483,7 @@ ion-title {
     grid-column: auto;
   }
 
-  /* History lines up with the language and button above it. */
+  /* The word lists line up with the language and button above them. */
   .answers:has(.result, .failure) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 408px;

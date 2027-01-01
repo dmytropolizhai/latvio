@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getLanguage, type TargetLanguageCode } from '../domain/languages.ts'
-import { findInHistory, useVocabularyStore } from '../store/vocabulary.ts'
+import { findSaved, useVocabularyStore } from '../store/vocabulary.ts'
 import { lookupWord } from './lookupWord.ts'
 import { normalizeWord } from './text.ts'
 import { LookupError, type LookupErrorKind, type LookupProgress } from './types.ts'
@@ -13,7 +13,7 @@ export type LookupState =
 
 /**
  * Runs lookups one at a time: a new one cancels the one in flight.
- * Words already in the history are answered from it without a network call.
+ * Words in the history or the dictionary are answered from there without a network call.
  */
 export function useLookup() {
   const [state, setState] = useState<LookupState>({ status: 'idle' })
@@ -31,8 +31,8 @@ export function useLookup() {
       return
     }
 
-    const { history, remember } = useVocabularyStore.getState()
-    const saved = findInHistory(history, word, language)
+    const { history, dictionary, remember } = useVocabularyStore.getState()
+    const saved = findSaved([...history, ...dictionary], word, language)
     if (saved && saved.description.status !== 'failed' && saved.example.status !== 'failed') {
       remember(saved)
       setState({ status: 'success', word, result: saved })
