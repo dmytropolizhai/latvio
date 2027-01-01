@@ -126,12 +126,16 @@ ion-tab-button ion-badge {
   --background: var(--accent);
   --color: var(--on-accent);
   inset-inline-start: calc(50% + 6px);
-  top: 4px;
+  top: 2px;
+  display: grid;
+  place-items: center;
   min-width: 18px;
-  padding: 3px 5px;
+  min-height: 18px;
+  padding: 0 5px;
   border-radius: 9px;
   font-size: 11px;
   font-weight: 700;
+  line-height: 1;
 }
 
 ion-toast {
@@ -143,8 +147,10 @@ ion-toast {
   font-size: 15px;
 }
 
-ion-toolbar ion-buttons ion-button {
+/* As specific as Ionic's own rule for buttons in toolbars. */
+ion-header ion-toolbar ion-buttons ion-button.button.in-buttons {
   min-width: 48px;
+  height: 48px;
   min-height: 48px;
   font-size: 16px;
 }

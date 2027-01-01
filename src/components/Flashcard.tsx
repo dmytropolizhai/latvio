@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { getLanguage } from '../domain/languages.ts'
 import type { LookupResult } from '../lookup/types.ts'
 import type { Card } from '../practice/session.ts'
 import { creditFor } from './credits.ts'
@@ -8,6 +9,8 @@ import { SpeakButton } from './SpeakButton.tsx'
 type FlashcardProps = {
   entry: LookupResult
   front: Card['front']
+  /** Needed when words are kept in several languages: the answer depends on it. */
+  isLanguageNamed: boolean
   isRevealed: boolean
   onReveal: () => void
 }
@@ -38,7 +41,13 @@ function Context({ entry }: { entry: LookupResult }) {
 }
 
 /** One question and its answer. Mount it anew for every card. */
-export function Flashcard({ entry, front, isRevealed, onReveal }: FlashcardProps) {
+export function Flashcard({
+  entry,
+  front,
+  isLanguageNamed,
+  isRevealed,
+  onReveal,
+}: FlashcardProps) {
   const question = useRef<HTMLHeadingElement>(null)
   const answer = useRef<HTMLParagraphElement>(null)
 
@@ -58,6 +67,12 @@ export function Flashcard({ entry, front, isRevealed, onReveal }: FlashcardProps
     <article className="flashcard" onClick={isRevealed ? undefined : onReveal}>
       <p className="flashcard-task">
         {isLatvianFirst ? 'What does it mean?' : 'How do you say it in Latvian?'}
+        {isLatvianFirst && isLanguageNamed && (
+          <>
+            {' '}
+            <span lang={entry.language}>({getLanguage(entry.language).name})</span>
+          </>
+        )}
       </p>
       <h1 ref={question} tabIndex={-1} lang={first.lang}>
         {first.text}

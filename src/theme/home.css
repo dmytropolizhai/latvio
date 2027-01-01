@@ -162,6 +162,8 @@ ion-title {
 }
 
 .language::part(label) {
+  /* Ionic's own place, a little higher: large text would run into the name. */
+  transform: translateY(25%) scale(0.75);
   color: var(--muted);
   font-weight: 400;
 }
@@ -424,6 +426,7 @@ ion-segment-button {
 
 .conjugation td {
   font-weight: 600;
+  hyphens: auto;
   overflow-wrap: anywhere;
 }
 
@@ -490,6 +493,25 @@ ion-segment-button {
 }
 
 /* ---- wide windows ---- */
+
+/* The cloth takes what the text and the button leave free. */
+@media (min-height: 701px) {
+  .home:has(> .cloth-medium) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .home > .cloth-medium {
+    flex: 1 1 0;
+    height: auto;
+    min-height: calc(var(--stitch) * 24);
+    max-height: 36%;
+  }
+
+  .home > .cloth-medium + .column {
+    width: 100%;
+  }
+}
 
 @media (max-height: 700px) {
   .cloth-medium {

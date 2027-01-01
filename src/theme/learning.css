@@ -43,7 +43,7 @@
 }
 
 .today-due > div {
-  flex: 1 1 9em;
+  flex: 1 1 8em;
 }
 
 .today-due h2 {
@@ -198,6 +198,7 @@
 
 .list-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   margin-top: var(--space-2);
@@ -205,6 +206,7 @@
 
 .list-head p {
   margin: 0;
+  white-space: nowrap;
   color: var(--muted);
   font-size: 15px;
 }
@@ -412,7 +414,7 @@ ion-item-option {
 }
 
 .grade {
-  flex: 1 1 5.5em;
+  flex: 1 1 5em;
   display: grid;
   place-content: center;
   min-height: 56px;

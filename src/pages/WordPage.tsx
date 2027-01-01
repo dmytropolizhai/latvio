@@ -48,10 +48,9 @@ export function WordPage({ tab }: { tab: TabName }) {
   const [nextLanguage, setNextLanguage] = useState<TargetLanguageCode | null>(null)
   // The form led on to another page; going back shows this page's word again.
   useIonViewDidLeave(() => {
-    if (!wasSubmitted.current) return
-    wasSubmitted.current = false
-    setQuery(word)
     setNextLanguage(null)
+    if (wasSubmitted.current) setQuery(word)
+    wasSubmitted.current = false
   }, [word])
 
   const { state, lookup } = useLookup()
@@ -72,8 +71,9 @@ export function WordPage({ tab }: { tab: TabName }) {
     if (next === (nextLanguage ?? language)) return
     setLanguage(next)
     const typed = normalizeWord(query)
-    if (typed === '' || typed === word) open(word, next)
-    else setNextLanguage(next)
+    const isForThisPage = typed === '' || typed === word
+    setNextLanguage(isForThisPage || next === language ? null : next)
+    if (isForThisPage && next !== language) open(word, next)
   }
 
   function isInDictionary(result: LookupProgress) {

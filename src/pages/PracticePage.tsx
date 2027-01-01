@@ -11,6 +11,7 @@ import {
 } from '@ionic/react'
 import { useEffect, useRef } from 'react'
 import { Cloth } from '../cloth/Cloth.tsx'
+import { hasSeveralLanguages } from '../components/dictionaryView.ts'
 import { Flashcard } from '../components/Flashcard.tsx'
 import { GradeButtons } from '../components/GradeButtons.tsx'
 import { PracticeStart } from '../components/PracticeStart.tsx'
@@ -100,6 +101,7 @@ export function PracticePage() {
                 <Flashcard
                   key={session.turn}
                   entry={entry}
+                  isLanguageNamed={hasSeveralLanguages(dictionary)}
                   front={card.front}
                   isRevealed={session.isRevealed}
                   onReveal={reveal}
@@ -111,7 +113,7 @@ export function PracticePage() {
               <SessionSummary
                 session={session}
                 missed={dictionary.filter((word) => session.missed.includes(keyOf(word)))}
-                dueCount={session.isExtra ? 0 : deck.due.length}
+                dueCount={deck.due.length}
                 onMore={() => start(deck.due)}
                 onDone={end}
                 onSelect={(word) => router.push(wordPath('practice', word.language, word.word))}

@@ -79,7 +79,11 @@ async function describe(
 ): Promise<DescriptionOutcome> {
   const { value } = await attempt(findDescription(word, signal))
   if (!value) return saved
-  if (!value.description) return { status: 'none', suggestions: value.suggestions }
+  if (!value.description) {
+    // There was a description before, so it is the page that can't be read.
+    if (saved.status === 'found') return saved
+    return { status: 'none', suggestions: value.suggestions }
+  }
   return { status: 'found', description: value.description }
 }
 

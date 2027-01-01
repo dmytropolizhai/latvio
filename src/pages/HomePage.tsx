@@ -52,7 +52,11 @@ export function HomePage() {
     router.push(tabPath('practice'), 'none')
   }
 
-  const isUnderWay = session !== null && session.queue.length > 0
+  // Words that are due come before extra practice, which doesn't count for them.
+  const isUnderWay =
+    session !== null &&
+    session.queue.length > 0 &&
+    (!session.isExtra || deck.due.length === 0)
   const streak = streakOf(activity, deck.today)
   const { stages } = deck
   const wordCount = stages.new + stages.learning + stages.known

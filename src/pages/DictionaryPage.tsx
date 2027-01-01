@@ -18,7 +18,7 @@ import {
   useIonRouter,
 } from '@ionic/react'
 import { useMemo, useState } from 'react'
-import { viewDictionary, type DictionaryView } from '../components/dictionaryView.ts'
+import { hasSeveralLanguages, viewDictionary, type DictionaryView } from '../components/dictionaryView.ts'
 import { Icon } from '../components/Icon.tsx'
 import { showNotice } from '../components/notice.ts'
 import { Strength } from '../components/Strength.tsx'
@@ -48,7 +48,7 @@ export function DictionaryPage() {
     [dictionary, reviews, view],
   )
   const isSearching = view.search.trim() !== ''
-  const hasSeveralLanguages = new Set(dictionary.map((entry) => entry.language)).size > 1
+  const isLanguageShown = hasSeveralLanguages(dictionary)
 
   function changeView(change: Partial<DictionaryView>) {
     setView((current) => ({ ...current, ...change }))
@@ -189,7 +189,7 @@ export function DictionaryPage() {
                           router.push(wordPath('dictionary', entry.language, entry.word))
                         }
                       >
-                        {hasSeveralLanguages && entry.language.toUpperCase()}
+                        {isLanguageShown && entry.language.toUpperCase()}
                         <Strength review={reviews[keyOf(entry)]} />
                       </WordRow>
                     </IonItem>

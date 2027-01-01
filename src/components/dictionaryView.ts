@@ -11,6 +11,11 @@ export type DictionaryView = {
   order: DictionaryOrder
 }
 
+/** Whether a word alone leaves open which language it is translated into. */
+export function hasSeveralLanguages(dictionary: LookupResult[]): boolean {
+  return dictionary.some((entry) => entry.language !== dictionary[0].language)
+}
+
 const latvian = new Intl.Collator('lv')
 
 /** The words to list. "gramata" finds "grāmata", and a translation finds its word. */
