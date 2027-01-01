@@ -4,7 +4,8 @@ Type a Latvian word, get its translation into the language you picked, its
 meaning in Latvian, similar words and an example sentence that can be read
 aloud. Verbs come with their conjugation. Any word of the description can be
 tapped to translate it. Words can be kept in a dictionary on the device and
-practised as flashcards with spaced repetition.
+practised as flashcards with spaced repetition. The app opens on a path of short
+lessons that teach first words and phrases and hand them to the same flashcards.
 Android app; the same code also runs in a browser for development.
 
 ## Stack
@@ -19,7 +20,7 @@ Android app; the same code also runs in a browser for development.
 ```sh
 pnpm install
 pnpm dev          # browser preview at http://localhost:5173
-pnpm test         # unit tests for the lookup logic
+pnpm test         # unit tests for the logic
 ```
 
 ## Android
@@ -119,17 +120,19 @@ How the code works is explained in [docs/](docs/README.md).
 
 ```
 src/domain/languages.ts   target languages and their service codes
+src/lessons/              the course that ships with the app, and a lesson under way
 src/lookup/               one client per service + lookupWord, which combines them
 src/update/               finds, downloads and installs new releases
 src/speech/               reads Latvian text aloud
-src/store/vocabulary.ts   language, recent words, dictionary, reviews and activity (persisted)
+src/store/vocabulary.ts   language, recent words, dictionary, reviews, activity and finished lessons (persisted)
 src/practice/             when a word is due, the session under way, calendar days
-src/navigation/           paths of the tabs and words, Android's back button
+src/navigation/           paths of the tabs, lessons and words, Android's back button
 src/cloth/                the woven cloth: word -> pattern, and its animation
 src/theme/                colour, type and spacing tokens; styles of the screen
-src/pages                 Home, Dictionary, Practice and the page of one word
+src/pages                 Home, Look up, Dictionary, Practice, a lesson and the page of one word
 src/components            what the pages are made of
 android/                  Capacitor's Android project
 ```
 
-To add a target language, add one line to `TARGET_LANGUAGES`.
+To add a target language, add one line to `TARGET_LANGUAGES` and translate the
+words of the course into it.

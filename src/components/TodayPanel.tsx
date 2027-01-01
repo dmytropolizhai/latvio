@@ -10,19 +10,12 @@ type TodayPanelProps = {
   onPractice: () => void
 }
 
-/** What there is to do today, and the way into it. */
+/** The flashcards to practice today, and the way into them. Nothing without a word. */
 export function TodayPanel({ deck, isUnderWay, onPractice }: TodayPanelProps) {
   const { due, stages, next, today } = deck
   const total = stages.new + stages.learning + stages.known
 
-  if (total === 0) {
-    return (
-      <section className="today" aria-labelledby="today-title">
-        <h2 id="today-title">Nothing to practice yet</h2>
-        <p>Tap “Add to dictionary” under a translation, and the word becomes a flashcard.</p>
-      </section>
-    )
-  }
+  if (total === 0) return null
 
   if (due.length === 0 && !isUnderWay) {
     return (

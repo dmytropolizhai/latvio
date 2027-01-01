@@ -41,10 +41,16 @@ on a device.
 
 ## Common changes
 
+### Add a lesson
+
+See [lessons.md](lessons.md#add-a-lesson).
+
 ### Add a target language
 
 Add a line to `TARGET_LANGUAGES` in `src/domain/languages.ts`: the two-letter code
-for MyMemory, the three-letter code for Tatoeba, and the language's own name. If it
+for MyMemory, the three-letter code for Tatoeba, and the language's own name. Every
+word of the course in `src/lessons/course.ts` then needs a translation into it; the
+types and the tests say which are missing. If it
 has letters that don't come apart into a letter and a mark, add them to
 `PLAIN_LETTERS` in `text.ts`, for the dictionary search.
 

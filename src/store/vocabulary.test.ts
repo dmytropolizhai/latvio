@@ -258,3 +258,70 @@ it('goes on when the device has no room left', async () => {
   expect(store.getState().dictionary).toEqual([IET])
   expect(useStorageFailure.getState().hasFailed).toBe(true)
 })
+
+describe('lessons', () => {
+  const LABDIEN: LookupResult = {
+    word: 'labdien',
+    language: 'uk',
+    translation: 'добрий день',
+    description: { status: 'failed' },
+    example: { status: 'failed' },
+  }
+  const SVEIKI: LookupResult = { ...LABDIEN, word: 'sveiki', translation: 'привіт' }
+
+  it('keep their words as flashcards, in the order of the lesson', async () => {
+    const store = await openStore()
+    store.getState().addToDictionary(IET)
+    store.getState().finishLesson('greetings', [SVEIKI, LABDIEN], 12, '2027-01-02')
+
+    const reopened = (await openStore()).getState()
+    expect(reopened.lessons).toEqual({ greetings: '2027-01-02' })
+    expect(reopened.dictionary).toEqual([LABDIEN, SVEIKI, IET])
+    expect(reopened.activity).toEqual({ '2027-01-02': 12 })
+  })
+
+  it('leave a word alone that is in the dictionary already', async () => {
+    const store = await openStore()
+    const own: LookupResult = { ...SVEIKI, translation: 'вітаю', example: { status: 'none' } }
+    store.getState().addToDictionary(own)
+    store.getState().recordAnswer('uk:sveiki', 'good', '2027-01-01')
+    const { reviews } = store.getState()
+
+    store.getState().finishLesson('greetings', [SVEIKI, LABDIEN], 12, '2027-01-02')
+    expect(store.getState().dictionary).toEqual([LABDIEN, own])
+    expect(store.getState().reviews).toEqual(reviews)
+  })
+
+  it('keep what a lookup of the word has found', async () => {
+    const store = await openStore()
+    const lookedUp: LookupResult = { ...SVEIKI, translation: 'здоров', example: { status: 'none' } }
+    store.getState().remember(lookedUp)
+    store.getState().finishLesson('greetings', [SVEIKI], 2, '2027-01-02')
+    expect(store.getState().dictionary).toEqual([{ ...SVEIKI, example: { status: 'none' } }])
+  })
+
+  it('keep the day they were first finished when taken again', async () => {
+    const store = await openStore()
+    store.getState().finishLesson('greetings', [SVEIKI], 2, '2027-01-02')
+    store.getState().removeFromDictionary('sveiki', 'uk')
+    store.getState().finishLesson('greetings', [SVEIKI], 2, '2027-01-05')
+
+    const { lessons, dictionary, activity } = store.getState()
+    expect(lessons).toEqual({ greetings: '2027-01-02' })
+    expect(dictionary).toEqual([SVEIKI])
+    expect(activity).toEqual({ '2027-01-02': 2, '2027-01-05': 2 })
+  })
+
+  it('are none for data saved before there were lessons, and damaged ones are dropped', async () => {
+    stored.set('latvio', JSON.stringify({ version: 1, state: { language: 'uk', dictionary: [IET] } }))
+    const before = (await openStore()).getState()
+    expect(before.lessons).toEqual({})
+    expect(before.dictionary).toHaveLength(1)
+
+    stored.set(
+      'latvio',
+      JSON.stringify({ version: 1, state: { lessons: { greetings: '2027-01-02', family: 7, days: 'soon' } } }),
+    )
+    expect((await openStore()).getState().lessons).toEqual({ greetings: '2027-01-02' })
+  })
+})

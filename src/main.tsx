@@ -15,6 +15,7 @@ import '@fontsource-variable/geologica/wght.css'
 import './theme/theme.css'
 import './theme/home.css'
 import './theme/learning.css'
+import './theme/lessons.css'
 
 /* Material Design everywhere, so the browser preview matches Android. */
 setupIonicReact({ mode: 'md' })

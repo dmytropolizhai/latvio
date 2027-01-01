@@ -1,6 +1,7 @@
 # Practice
 
-Code: `src/practice`. Every word in the dictionary is a flashcard.
+Code: `src/practice`. Every word in the dictionary is a flashcard, whether it was
+looked up and added or came from a lesson ([lessons.md](lessons.md)).
 
 | File | Job |
 | --- | --- |
@@ -38,8 +39,8 @@ a day longer than Knew it, except at that limit.
 and **known** from an interval of 21 days. `strengthOf` gives the 0 to 4 stitches
 in the dictionary.
 
-`streakOf` counts days in a row with an answer. Today only counts once it has one,
-so a streak isn't shown as broken in the morning.
+`streakOf` counts days in a row with an answer, to a card or in a lesson. Today
+only counts once it has one, so a streak isn't shown as broken in the morning.
 
 ## What is due
 

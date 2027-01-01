@@ -1,10 +1,6 @@
-/* The overview on Home, the dictionary and the flashcards. */
+/* The panel for today, the figures, the recent words, the dictionary and the flashcards. */
 
-.overview {
-  padding-top: var(--space-5);
-}
-
-.overview h2,
+.recent h2,
 .practice h2,
 .empty h2 {
   margin: 0;
@@ -506,10 +502,6 @@ ion-item-option {
 }
 
 @media (min-width: 1024px) {
-  .recent {
-    margin-top: 0;
-  }
-
   .dictionary,
   .practice,
   .session-footer .column {

@@ -13,8 +13,9 @@ change here must never lose a word.
 | `history` | recent words, newest first, at most 50 |
 | `dictionary` | the words the user kept, newest first, without a limit |
 | `reviews` | how well each word is remembered, by `keyOf` |
-| `activity` | how many cards were answered on each day |
+| `activity` | how many cards and lesson questions were answered on each day |
 | `direction` | which side of a card comes first |
+| `lessons` | the day each lesson was first finished, by the lesson's id |
 | `descriptionFormat` | written with the rest, but not part of the state; see below |
 
 A word counts once per language: `keyOf` gives `uk:iet`, and "iet" in English is
@@ -33,6 +34,7 @@ where it was.
 | `addToDictionary`, `removeFromDictionary` | The button on the word page, and swiping |
 | `restoreToDictionary`, `restoreHistory` | Undo |
 | `recordAnswer` | A card was answered; `null` counts the card but leaves the schedule |
+| `finishLesson` | A lesson was finished: notes it, keeps its words, counts its answers ([lessons.md](lessons.md#finishing)) |
 
 All of them go through `mergeLookups` ([lookup.md](lookup.md#merging)) where a word
 may already be known. Undo does too: what was removed missed anything that arrived
@@ -42,8 +44,9 @@ in the meantime.
 
 `merge` in the `persist` options runs at every start and treats what it reads as
 untrusted. Entries without a word, a translation or a known language are dropped;
-damaged reviews and days are dropped one by one; garbled translations are
-repaired. One bad entry never costs the others.
+damaged reviews, days and lessons are dropped one by one; garbled translations are
+repaired. One bad entry never costs the others. The id of a lesson that is no
+longer in the course is kept: it does no harm, and the lesson may come back.
 
 ## Changing the format
 

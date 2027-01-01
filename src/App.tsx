@@ -19,13 +19,15 @@ import { rootTab, tabPath } from './navigation/paths.ts'
 import { PRIORITY, useBackButton } from './navigation/useBackButton.ts'
 import { DictionaryPage } from './pages/DictionaryPage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
+import { LessonPage } from './pages/LessonPage.tsx'
+import { LookupPage } from './pages/LookupPage.tsx'
 import { PracticePage } from './pages/PracticePage.tsx'
 import { WordPage } from './pages/WordPage.tsx'
 import { useDeck } from './practice/deck.ts'
 
 const MAX_BADGE = 99
 
-/** From a word back to where it was tapped, from a tab to Home, and from Home out of the app. */
+/** From a word or a lesson back to where it was opened, from a tab to Home, and from Home out of the app. */
 function useAndroidBack() {
   const router = useIonRouter()
   useBackButton(PRIORITY.app, true, () => {
@@ -44,7 +46,10 @@ function Tabs() {
     <IonTabs>
       <IonRouterOutlet>
         <Route path="/home" element={<HomePage />} />
+        <Route path="/home/lesson/:lessonId" element={<LessonPage />} />
         <Route path="/home/word/:language/:word" element={<WordPage tab="home" />} />
+        <Route path="/lookup" element={<LookupPage />} />
+        <Route path="/lookup/word/:language/:word" element={<WordPage tab="lookup" />} />
         <Route path="/dictionary" element={<DictionaryPage />} />
         <Route path="/dictionary/word/:language/:word" element={<WordPage tab="dictionary" />} />
         <Route path="/practice" element={<PracticePage />} />
@@ -56,6 +61,10 @@ function Tabs() {
         <IonTabButton tab="home" href={tabPath('home')}>
           <Icon name="home" />
           <IonLabel>Home</IonLabel>
+        </IonTabButton>
+        <IonTabButton tab="lookup" href={tabPath('lookup')}>
+          <Icon name="search" />
+          <IonLabel>Look up</IonLabel>
         </IonTabButton>
         <IonTabButton tab="dictionary" href={tabPath('dictionary')}>
           <Icon name="dictionary" />

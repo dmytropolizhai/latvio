@@ -8,13 +8,17 @@ import {
 type LanguageSelectProps = {
   value: TargetLanguageCode
   onChange: (language: TargetLanguageCode) => void
+  /** In a toolbar there is no room for the label, so it is only read out. */
+  isInToolbar?: boolean
 }
 
-export function LanguageSelect({ value, onChange }: LanguageSelectProps) {
+export function LanguageSelect({ value, onChange, isInToolbar = false }: LanguageSelectProps) {
   return (
     <IonSelect
-      className="language"
-      label="Translate to"
+      className={isInToolbar ? 'toolbar-language' : 'language'}
+      slot={isInToolbar ? 'end' : undefined}
+      label={isInToolbar ? undefined : 'Translate to'}
+      aria-label={isInToolbar ? 'Translations in' : undefined}
       labelPlacement="stacked"
       interface="popover"
       value={value}

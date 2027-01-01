@@ -6,25 +6,27 @@ American English.
 
 ## Navigation
 
-Three tabs, each with its own stack:
+Four tabs, each with its own stack:
 
 | Path | Page |
 | --- | --- |
-| `/home`, `/dictionary`, `/practice` | the first page of a tab |
+| `/home`, `/lookup`, `/dictionary`, `/practice` | the first page of a tab |
+| `/home/lesson/<id>` | `LessonPage` |
 | `/<tab>/word/<language>/<word>` | `WordPage`, inside the tab it was opened from |
 
-Any other path leads to `/home`. Build paths with `tabPath` and `wordPath`, and
-read the word with `wordFromParam`: Ionic's router passes it on still encoded.
+Any other path leads to `/home`. Build paths with `tabPath`, `lessonPath` and
+`wordPath`, and read the word with `wordFromParam`: Ionic's router passes it on
+still encoded.
 
 Open pages with `useOpenPage`, not with `router.push`. It ignores the second tap of
 a double tap, which would leave a duplicate that takes an extra press of Back.
 
 ### Back on Android
 
-`useAndroidBack` in `App.tsx`: from a word to where it was tapped, from another tab
-to Home, and from Home out of the app. A page can go first with `useBackButton` and
-`PRIORITY.page`; Practice uses that to end the session. Menus and dialogs of Ionic
-close before either.
+`useAndroidBack` in `App.tsx`: from a word or a lesson to where it was opened, from
+another tab to Home, and from Home out of the app. A page can go first with
+`useBackButton` and `PRIORITY.page`; Practice uses that to end the session. Menus
+and dialogs of Ionic close before either.
 
 ### Pages stay alive
 
@@ -36,22 +38,28 @@ surprises in this code come from that:
 - These hooks take a dependency list, and it is empty if you leave it out. List
   what the callback reads, or it sees old values.
 - The same path opened again can bring back the old page with its old state.
-  `WordPage` recognizes that in `useIonViewWillEnter` by the direction `forward` and
-  starts afresh. A return from another tab keeps the text being typed.
+  `WordPage` and `LessonPage` recognize that in `useIonViewWillEnter` by the
+  direction `forward` and start afresh. A return from another tab keeps the text
+  being typed, and the lesson where it was.
 - Several pages can show the same word, so read shared facts from the store and not
   from a copy.
 
 ## Pages
 
-- **Home** has the search, `TodayPanel` (what is due), the figures, `WeekChart` and
-  `RecentWords`. Until there is a first word it is only the search.
+- **Home** is the path of lessons ([lessons.md](lessons.md)): `LessonPath`, above
+  it the figures and `TodayPanel` (the flashcards that are due), and the language of
+  the translations in the header. Before the first lesson it says what a lesson is.
+- **Lesson** shows `LessonStep` for a new word or a question, with the verdict and
+  the button in the footer, and `LessonSummary` at the end.
+- **Look up** has the search and `RecentWords`. Until there is a first word it is
+  only the search.
 - **Word** shows the translation, description, forms and example. Changing the
   language replaces the page, unless another word is being typed: then the choice is
   kept for that word.
 - **Dictionary** lists what `viewDictionary` returns for the search, stage and
   order, 50 rows at a time.
-- **Practice** shows `PracticeStart`, `Flashcard` with `GradeButtons`, or
-  `SessionSummary`, depending on the session.
+- **Practice** shows `PracticeStart` with `WeekChart`, `Flashcard` with
+  `GradeButtons`, or `SessionSummary`, depending on the session.
 
 ## Messages
 
@@ -63,7 +71,8 @@ surprises in this code come from that:
 
 `theme.css` has the tokens (color, spacing, radius) for light and dark, and the
 Ionic variables that follow from them. `home.css` styles search, results and lists;
-`learning.css` the overview, dictionary and flashcards. Use a token instead of a
+`learning.css` the figures, dictionary and flashcards; `lessons.css` the path and a
+lesson. Use a token instead of a
 value, and change both themes together.
 
 Dark mode follows the system. Gold means "known"; on a plain page use
@@ -72,6 +81,8 @@ Dark mode follows the system. Gold means "known"; on a plain page use
 Accessibility rules that the code keeps:
 
 - a control is at least 44 px high, except words inside a sentence
+- four answers and the button under them fit a short screen: below 700 px of
+  height a lesson does without the cloth
 - color never says something alone; `visually-hidden` text says it too
 - Latvian text has `lang="lv"`, a translation the code of its language
 - focus is visible, and moves to the new content when a card turns

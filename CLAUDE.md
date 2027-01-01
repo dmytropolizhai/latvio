@@ -1,7 +1,7 @@
 # Latvio
 
-Android app for people learning Latvian: look up a word, keep it, practice it as a
-flashcard. React + TypeScript + Ionic, wrapped with Capacitor. No backend.
+Android app for people learning Latvian: take a lesson, look up a word, keep it,
+practice it as a flashcard. React + TypeScript + Ionic, wrapped with Capacitor. No backend.
 
 ## Documentation
 
@@ -13,6 +13,7 @@ change; `docs/README.md` is the index.
 | `docs/architecture.md` | anything, if you don't know the code yet |
 | `docs/lookup.md` | `src/lookup` |
 | `docs/storage.md` | `src/store`, or anything that is saved |
+| `docs/lessons.md` | `src/lessons`, the path on Home |
 | `docs/practice.md` | `src/practice` |
 | `docs/interface.md` | `src/pages`, `src/components`, `src/navigation`, `src/theme`, `src/cloth`, `src/speech` |
 | `docs/android.md` | `android/`, `src/update`, releases |
@@ -44,6 +45,8 @@ There is no CI: run types, lint and tests before you push.
   old ones.
 - Only the translation may fail a lookup, and nothing may delay it.
 - Only free services without a key. Credit sources and mark machine translation.
+- A lesson's id is saved on the phone: never change or reuse one. Within a lesson no
+  two words may share a translation.
 - Ionic keeps pages mounted: reset and stop things when a page is left, not when it
   unmounts.
 - Open pages with `useOpenPage`, and clean words with `normalizeWord`.
