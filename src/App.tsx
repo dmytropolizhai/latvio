@@ -66,7 +66,7 @@ function Tabs() {
           <IonLabel>Practice</IonLabel>
           {dueCount > 0 && (
             <IonBadge>
-              {dueCount > MAX_BADGE ? `${MAX_BADGE}+` : dueCount}
+              <span aria-hidden="true">{dueCount > MAX_BADGE ? `${MAX_BADGE}+` : dueCount}</span>
               <span className="visually-hidden"> {countOf(dueCount, 'word')} to practice</span>
             </IonBadge>
           )}

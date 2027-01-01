@@ -44,8 +44,10 @@ describe('dictionary', () => {
     store.getState().addToDictionary(loading)
     expect(store.getState().dictionary[0].description).toEqual({ status: 'failed' })
 
-    store.getState().remember(IET)
+    store.getState().complete(IET)
     expect(store.getState().dictionary).toEqual([IET])
+    // Arrived after the recent words were cleared.
+    expect(store.getState().history).toEqual([])
   })
 
   it('removes a word in one language only', async () => {
@@ -59,13 +61,27 @@ describe('dictionary', () => {
 })
 
 describe('words saved by an earlier version', () => {
-  it('keep their translation and get their description again', async () => {
+  it('keep their description until the full one is fetched', async () => {
     const description = { headword: 'iet', senses: [{ gloss: 'Virzīties.', label: null }] }
     const old = { ...IET, description: { status: 'found', description } }
     stored.set('latvio', JSON.stringify({ version: 1, state: { language: 'uk', history: [old] } }))
 
     const { history, dictionary } = (await openStore()).getState()
-    expect(history).toEqual([{ ...IET, description: { status: 'failed' } }])
+    expect(history).toEqual([
+      {
+        ...IET,
+        description: {
+          status: 'found',
+          description: {
+            ...description,
+            similar: [],
+            otherBases: [],
+            conjugation: null,
+            isPartial: true,
+          },
+        },
+      },
+    ])
     expect(dictionary).toEqual([])
   })
 })

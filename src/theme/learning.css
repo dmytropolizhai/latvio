@@ -31,8 +31,8 @@
 
 /* A piece of the cloth, when there is something to do. */
 .today-due {
-  flex-direction: row;
-  gap: var(--space-4);
+  flex-flow: row wrap;
+  gap: var(--space-3) var(--space-4);
   align-items: center;
   justify-content: space-between;
   padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
@@ -42,8 +42,12 @@
   color: var(--cloth-figure);
 }
 
+.today-due > div {
+  flex: 1 1 9em;
+}
+
 .today-due h2 {
-  font-size: 20px;
+  font-size: clamp(17px, 5vw, 20px);
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -68,6 +72,7 @@
   display: grid;
   grid-template-columns: repeat(3, auto);
   gap: var(--space-4);
+  align-items: start;
   justify-content: space-between;
   margin: var(--space-5) 0 0;
 }
@@ -75,6 +80,7 @@
 .figures > div {
   display: flex;
   flex-direction: column-reverse;
+  justify-content: flex-end;
 }
 
 .figures dt {
@@ -214,6 +220,12 @@
   align-items: center;
 }
 
+.dictionary .word-end {
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-end;
+}
+
 ion-item-option {
   padding-inline: var(--space-4);
   font-size: 15px;
@@ -240,7 +252,7 @@ ion-item-option {
 }
 
 .strength-known > .is-filled {
-  background: var(--cloth-gold);
+  background: var(--gold-on-page);
 }
 
 .empty {
@@ -304,7 +316,6 @@ ion-item-option {
 
 .session-progress > span {
   flex: 1;
-  max-width: 24px;
   height: 8px;
   border-radius: 2px;
   background: var(--line);
@@ -312,18 +323,18 @@ ion-item-option {
 }
 
 .session-progress > .is-filled {
-  background: var(--cloth-gold);
+  background: var(--gold-on-page);
 }
 
 .flashcard {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   /* As tall as the screen allows with the cloth above and the buttons below. */
   min-height: clamp(190px, 100vh - 480px, 420px);
   margin-top: var(--space-3);
-  padding: var(--space-5) var(--space-4);
+  /* From the top, so that the question stays where it is when the answer appears. */
+  padding: clamp(var(--space-4), 8vh - 24px, var(--space-7)) var(--space-4) var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-large);
   background: var(--card);
@@ -332,6 +343,17 @@ ion-item-option {
 
 .flashcard ion-button.text-button {
   margin-inline: 0;
+}
+
+.flashcard .note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.flashcard .detail .note {
+  margin-top: var(--space-3);
 }
 
 .flashcard .detail {
@@ -354,6 +376,7 @@ ion-item-option {
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
+  hyphens: auto;
   overflow-wrap: anywhere;
   animation: weave-in 0.35s var(--ease-out);
 }
@@ -384,11 +407,12 @@ ion-item-option {
 
 .grades {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
 .grade {
-  flex: 1;
+  flex: 1 1 5.5em;
   display: grid;
   place-content: center;
   min-height: 56px;
@@ -446,6 +470,31 @@ ion-item-option {
 @media (max-height: 700px) {
   .practice .practice-start h1 {
     font-size: 24px;
+  }
+}
+
+/* A phone on its side: the card and the buttons matter more than the cloth. */
+@media (max-height: 500px) {
+  .home:has(.practice) .cloth {
+    display: none;
+  }
+
+  .practice {
+    padding-top: var(--space-3);
+  }
+
+  .practice-start > p,
+  .practice-start ion-segment {
+    margin-bottom: var(--space-3);
+  }
+
+  .flashcard {
+    min-height: 0;
+    padding-block: var(--space-3);
+  }
+
+  .session-footer .column {
+    padding-block: 6px;
   }
 }
 

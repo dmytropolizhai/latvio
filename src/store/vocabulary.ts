@@ -6,7 +6,12 @@ import {
   type TargetLanguageCode,
 } from '../domain/languages.ts'
 import { isMojibake } from '../lookup/text.ts'
-import type { DescriptionOutcome, LookupProgress, LookupResult } from '../lookup/types.ts'
+import type {
+  Description,
+  DescriptionOutcome,
+  LookupProgress,
+  LookupResult,
+} from '../lookup/types.ts'
 import { addDays, isDay, type Day } from '../practice/calendar.ts'
 import { grade, type Grade, type Review } from '../practice/schedule.ts'
 import { safeStorage } from './safeStorage.ts'
@@ -33,7 +38,10 @@ type VocabularyState = {
   activity: Record<Day, number>
   direction: PracticeDirection
   setLanguage: (language: TargetLanguageCode) => void
-  remember: (result: LookupResult) => void
+  /** Puts a translated word on top of the recent ones. */
+  remember: (result: LookupProgress) => void
+  /** Fills in what has arrived since `remember`, wherever the word is still kept. */
+  complete: (result: LookupResult) => void
   /** Returns what it removed, for `restoreHistory`. */
   clearHistory: () => LookupResult[]
   /** Puts back cleared words, below the ones looked up since. */
@@ -66,6 +74,12 @@ export function findSaved(
   return entries.find((entry) => isSameLookup(entry, word, language))
 }
 
+function replaceSaved(entries: LookupResult[], result: LookupResult): LookupResult[] {
+  return entries.map((entry) =>
+    isSameLookup(entry, result.word, result.language) ? result : entry,
+  )
+}
+
 /** Parts still on their way are marked as failed, so that opening the word fetches them. */
 function settle(progress: LookupProgress): LookupResult {
   const { description, example } = progress
@@ -76,17 +90,31 @@ function settle(progress: LookupProgress): LookupResult {
   }
 }
 
-/** False for descriptions saved by versions that didn't store everything shown today. */
-function isUpToDate(description: DescriptionOutcome | undefined): boolean {
-  if (description?.status === 'found') return 'conjugation' in description.description
-  if (description?.status === 'none') return 'suggestions' in description
-  return false
+/**
+ * Descriptions saved by earlier versions lack some of what is shown today. They
+ * stay readable without a connection and are asked for again on the next lookup.
+ */
+function restoreDescription(saved: DescriptionOutcome | undefined): DescriptionOutcome {
+  if (saved?.status === 'found' && Array.isArray(saved.description?.senses)) {
+    if ('conjugation' in saved.description) return saved
+    const { headword, senses } = saved.description as Description
+    return {
+      status: 'found',
+      description: {
+        headword,
+        senses,
+        similar: [],
+        otherBases: [],
+        conjugation: null,
+        isPartial: true,
+      },
+    }
+  }
+  if (saved?.status === 'none' && 'suggestions' in saved) return saved
+  return { status: 'failed' }
 }
 
-/**
- * Outdated descriptions are fetched again on the next lookup. Garbled
- * translations are dropped so that they get fetched again too.
- */
+/** Garbled translations are dropped so that they get fetched again. */
 function restore(saved: unknown): LookupResult[] {
   if (!Array.isArray(saved)) return []
   return (saved as LookupResult[])
@@ -99,7 +127,7 @@ function restore(saved: unknown): LookupResult[] {
     )
     .map((entry) => ({
       ...entry,
-      description: isUpToDate(entry.description) ? entry.description : { status: 'failed' },
+      description: restoreDescription(entry.description),
       example: entry.example ?? { status: 'failed' },
     }))
 }
@@ -142,18 +170,23 @@ export const useVocabularyStore = create<VocabularyState>()(
       activity: {},
       direction: 'latvian',
       setLanguage: (language) => set({ language }),
-      remember: (result) =>
+      remember: (progress) =>
+        set((state) => {
+          const result = settle(progress)
+          return {
+            history: [
+              result,
+              ...state.history.filter(
+                (entry) => !isSameLookup(entry, result.word, result.language),
+              ),
+            ].slice(0, HISTORY_LIMIT),
+            dictionary: replaceSaved(state.dictionary, result),
+          }
+        }),
+      complete: (result) =>
         set((state) => ({
-          history: [
-            result,
-            ...state.history.filter(
-              (entry) => !isSameLookup(entry, result.word, result.language),
-            ),
-          ].slice(0, HISTORY_LIMIT),
-          // A kept word may have been missing parts that are known now.
-          dictionary: state.dictionary.map((entry) =>
-            isSameLookup(entry, result.word, result.language) ? result : entry,
-          ),
+          history: replaceSaved(state.history, result),
+          dictionary: replaceSaved(state.dictionary, result),
         })),
       clearHistory: () => {
         const { history } = get()

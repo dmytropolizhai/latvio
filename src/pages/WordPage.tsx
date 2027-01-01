@@ -8,8 +8,9 @@ import {
   IonTitle,
   IonToolbar,
   useIonRouter,
+  useIonViewDidLeave,
 } from '@ionic/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Cloth } from '../cloth/Cloth.tsx'
 import { Icon } from '../components/Icon.tsx'
@@ -41,7 +42,18 @@ export function WordPage({ tab }: { tab: TabName }) {
   const word = wordFromParam(params.word)
   const language = isTargetLanguageCode(params.language) ? params.language : preferredLanguage
 
+  const wasSubmitted = useRef(false)
   const [query, setQuery] = useState(word)
+  /** Picked while another word is being typed, so it is meant for that word. */
+  const [nextLanguage, setNextLanguage] = useState<TargetLanguageCode | null>(null)
+  // The form led on to another page; going back shows this page's word again.
+  useIonViewDidLeave(() => {
+    if (!wasSubmitted.current) return
+    wasSubmitted.current = false
+    setQuery(word)
+    setNextLanguage(null)
+  }, [word])
+
   const { state, lookup } = useLookup()
   useEffect(() => void lookup(word, language), [lookup, word, language])
 
@@ -50,15 +62,18 @@ export function WordPage({ tab }: { tab: TabName }) {
     (state.status === 'success' &&
       (state.result.description.status === 'loading' || state.result.example.status === 'loading'))
 
-  function open(next: string) {
-    if (next === word) void lookup(word, language)
-    else router.push(wordPath(tab, language, next))
+  function open(next: string, nextIn: TargetLanguageCode) {
+    if (next !== word) router.push(wordPath(tab, nextIn, next))
+    else if (nextIn !== language) router.push(wordPath(tab, nextIn, word), 'none', 'replace')
+    else void lookup(word, language)
   }
 
   function changeLanguage(next: TargetLanguageCode) {
-    if (next === language) return
+    if (next === (nextLanguage ?? language)) return
     setLanguage(next)
-    router.push(wordPath(tab, next, word), 'none', 'replace')
+    const typed = normalizeWord(query)
+    if (typed === '' || typed === word) open(word, next)
+    else setNextLanguage(next)
   }
 
   function isInDictionary(result: LookupProgress) {
@@ -88,11 +103,14 @@ export function WordPage({ tab }: { tab: TabName }) {
           <div className="column">
             <SearchForm
               query={query}
-              language={language}
+              language={nextLanguage ?? language}
               isTranslating={state.status === 'loading'}
               onQueryChange={setQuery}
               onLanguageChange={changeLanguage}
-              onSubmit={open}
+              onSubmit={(typed) => {
+                wasSubmitted.current = typed !== word
+                open(typed, nextLanguage ?? language)
+              }}
             />
 
             <div aria-live="polite">
@@ -101,7 +119,7 @@ export function WordPage({ tab }: { tab: TabName }) {
                   result={state.result}
                   isInDictionary={isInDictionary(state.result)}
                   onToggleDictionary={() => toggleDictionary(state.result)}
-                  onWord={(next) => open(normalizeWord(next))}
+                  onWord={(next) => open(normalizeWord(next), language)}
                   onRetry={() => void lookup(word, language)}
                 />
               )}

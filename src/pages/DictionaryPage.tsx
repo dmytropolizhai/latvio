@@ -47,6 +47,7 @@ export function DictionaryPage() {
     () => viewDictionary(dictionary, reviews, view),
     [dictionary, reviews, view],
   )
+  const isSearching = view.search.trim() !== ''
   const hasSeveralLanguages = new Set(dictionary.map((entry) => entry.language)).size > 1
 
   function changeView(change: Partial<DictionaryView>) {
@@ -64,7 +65,9 @@ export function DictionaryPage() {
     <IonPage>
       <IonHeader className="ion-no-border">
         <IonToolbar>
-          <IonTitle>Dictionary</IonTitle>
+          <IonTitle role="heading" aria-level={1}>
+            Dictionary
+          </IonTitle>
         </IonToolbar>
       </IonHeader>
 
@@ -113,6 +116,7 @@ export function DictionaryPage() {
               </div>
 
               <IonSegment
+                scrollable
                 value={view.stage}
                 aria-label="How well you know the words"
                 onIonChange={(event) => {
@@ -132,19 +136,42 @@ export function DictionaryPage() {
                 <IonButton
                   className="text-button"
                   fill="clear"
+                  aria-label={
+                    view.order === 'newest'
+                      ? 'Newest first. Change to A to Z'
+                      : 'A to Z. Change to newest first'
+                  }
                   onClick={() =>
                     changeView({ order: view.order === 'newest' ? 'alphabet' : 'newest' })
                   }
                 >
+                  <Icon slot="start" name="sort" />
                   {view.order === 'newest' ? 'Newest first' : 'A to Z'}
                 </IonButton>
               </div>
 
-              {entries.length === 0 && (
+              {entries.length === 0 && isSearching && (
+                <div className="hint">
+                  <p>
+                    {view.stage === 'all'
+                      ? 'None of your words match this search.'
+                      : `None of your ${view.stage} words match this search.`}
+                  </p>
+                  {view.stage !== 'all' && (
+                    <IonButton
+                      className="text-button"
+                      fill="clear"
+                      onClick={() => changeView({ stage: 'all' })}
+                    >
+                      Search all words
+                    </IonButton>
+                  )}
+                </div>
+              )}
+
+              {entries.length === 0 && !isSearching && (
                 <p className="hint">
-                  {view.search.trim() !== ''
-                    ? 'None of your words match this search.'
-                    : view.stage === 'new'
+                  {view.stage === 'new'
                       ? 'You have practiced every word at least once.'
                       : view.stage === 'known' && stages.learning + stages.new > 0
                         ? 'Words you still remember after three weeks appear here.'

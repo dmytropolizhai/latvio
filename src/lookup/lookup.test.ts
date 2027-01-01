@@ -261,7 +261,10 @@ describe('parsePage', () => {
         { word: 'rakt', path: 'rakt:1' },
         { word: 'roka', path: 'roka:1' },
       ],
-      suggestions: ['Maja'],
+      suggestions: [
+        { word: 'Maja', path: 'Maja:1' },
+        { word: 'Maja', path: 'Maja:2' },
+      ],
     })
   })
 

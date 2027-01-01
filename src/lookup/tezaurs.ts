@@ -8,14 +8,17 @@ import { LookupError, type Conjugation, type Description, type Sense } from './t
 const MAX_SENSES = 3
 const MAX_SIMILAR = 8
 const MAX_SUGGESTIONS = 5
-/** Each base word is one more page to fetch. */
-const MAX_BASE_PAGES = 2
+/** Each of these is one more page to fetch. */
+const MAX_RELATED_PAGES = 2
 
 // Top-level senses only: their ids are s1, s2, …, while sub-senses are s1.1.
 // An entry with a single sense leaves out the sense number.
 const SENSE =
   /<div class="dict_Sense" id="s\d+">(?:<span class="dict_SenseNumber">[^<]*<\/span>)?(?:<span class="dict_Verbalization">((?:(?!dict_Gloss).)*?)<\/span>\s*)?<span class="dict_Gloss">(.*?)<\/span>/gs
 const HEADWORD = /data-test-id="entryNameTitle">(.*?)<\/span>/s
+/** Where a sense starts, or a sub-sense. */
+const SENSE_START = /(?=<div class="dict_Sense" id=")/
+const TOP_LEVEL_SENSE = /^<div class="dict_Sense" id="s\d+"/
 /** Entries offered next to the queried word, each with the reason it is offered. */
 const NEARBY_BOX = /id="similarWords">(.*?)<a href="\/_search\//s
 const NEARBY = /<span[^>]*>([^<]*)<\/span><a href="\/([^"/]+)"[^>]*>(.*?)<\/a>/gs
@@ -40,7 +43,7 @@ export type TezaursPage = {
   /** The words the queried one is an inflected form of. */
   bases: BaseWord[]
   /** Existing words spelled like the queried one. */
-  suggestions: string[]
+  suggestions: BaseWord[]
 }
 
 export type DescriptionSearch = { description: Description | null; suggestions: string[] }
@@ -63,7 +66,13 @@ function parseSenses(html: string): Sense[] {
     .slice(0, MAX_SENSES)
 }
 
-function parseSimilar(html: string, headword: string): string[] {
+/** Synonyms of the senses that are shown; those of the others could mean the opposite. */
+function parseSimilar(page: string, headword: string): string[] {
+  const html = page
+    .split(SENSE_START)
+    .filter((part) => TOP_LEVEL_SENSE.test(part))
+    .slice(0, MAX_SENSES)
+    .join('')
   const relations = Array.from(html.matchAll(RELATION), ([, name, content]) => ({
     name: name.trim(),
     words: Array.from(content.matchAll(RELATED_WORD), ([, item]) => item)
@@ -100,9 +109,9 @@ export function parsePage(html: string): TezaursPage {
     bases: nearby
       .filter(({ reason }) => isForm(reason))
       .map(({ word, path }) => ({ word, path })),
-    suggestions: unique(
-      nearby.filter(({ reason }) => !isForm(reason)).map(({ word }) => word),
-    ),
+    suggestions: nearby
+      .filter(({ reason }) => !isForm(reason))
+      .map(({ word, path }) => ({ word, path })),
   }
 }
 
@@ -126,6 +135,10 @@ async function fetchEntry(path: string, signal: AbortSignal): Promise<TezaursPag
   return html === null ? null : parsePage(html)
 }
 
+function isSameWord(a: string, b: string): boolean {
+  return a.toLocaleLowerCase('lv') === b.toLocaleLowerCase('lv')
+}
+
 /**
  * The Latvian meanings of a word, or of its base word if it is an inflected
  * form. "gāju" is both a noun of its own and a form of "iet", so the base words
@@ -138,25 +151,43 @@ export async function findDescription(
   const own = await fetchEntry(encodeURIComponent(word), signal)
   if (!own) return { description: null, suggestions: [] }
 
-  const isComplete = own.entry !== null && own.conjugation !== null
-  const basePages = isComplete
+  // Words arrive in lower case, but names have their entry under "Rīga".
+  const capitalized = own.suggestions.filter((suggestion) => isSameWord(suggestion.word, word))
+  const isOwnComplete = own.entry !== null && own.conjugation !== null
+  const related = isOwnComplete
     ? []
-    : await Promise.all(
-        own.bases.slice(0, MAX_BASE_PAGES).map((base) => fetchEntry(base.path, signal)),
-      )
-  const pages = [own, ...basePages].filter((page) => page !== null)
+    : (own.entry ? own.bases : [...capitalized, ...own.bases]).slice(0, MAX_RELATED_PAGES)
+  const answers = await Promise.allSettled(related.map(({ path }) => fetchEntry(path, signal)))
+  signal.throwIfAborted()
+
+  const relatedPages = answers.map((answer) =>
+    answer.status === 'fulfilled' ? answer.value : null,
+  )
+  const pages = [own, ...relatedPages].filter((page) => page !== null)
+  const failure = answers.find((answer) => answer.status === 'rejected')
 
   const entry = pages.find((page) => page.entry)?.entry
   if (!entry) {
-    return { description: null, suggestions: rankSuggestions(own.suggestions, word) }
+    if (failure) throw failure.reason
+    const others = own.suggestions.map((suggestion) => suggestion.word)
+    return {
+      description: null,
+      suggestions: rankSuggestions(
+        unique(others).filter((other) => !isSameWord(other, word)),
+        word,
+      ),
+    }
   }
+  const conjugation = pages.find((page) => page.conjugation)?.conjugation ?? null
   return {
     description: {
       ...entry,
       otherBases: unique(own.bases.map((base) => base.word)).filter(
         (base) => base !== entry.headword && base !== word,
       ),
-      conjugation: pages.find((page) => page.conjugation)?.conjugation ?? null,
+      conjugation,
+      // What the missing page would have added is asked for next time.
+      ...(failure && !conjugation && { isPartial: true }),
     },
     suggestions: [],
   }

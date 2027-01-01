@@ -15,6 +15,13 @@ type SessionSummaryProps = {
   onSelect: (entry: LookupResult) => void
 }
 
+function describeResult(total: number, right: number): string {
+  if (total === 1) return right === 1 ? 'You knew it the first time.' : 'It took more than one try.'
+  if (right === total) return 'You knew every one of them the first time.'
+  if (right === 0) return 'Each of them took more than one try.'
+  return `You knew ${right} of them the first time.`
+}
+
 export function SessionSummary({
   session,
   missed,
@@ -30,9 +37,7 @@ export function SessionSummary({
     <section className="session-summary" aria-labelledby="summary-title">
       <h1 id="summary-title">{countOf(total, 'word')} practiced</h1>
       <p>
-        {missed.length === 0
-          ? 'You knew every one of them the first time.'
-          : `You knew ${right} of them the first time.`}
+        {describeResult(total, right)}
       </p>
 
       {dueCount > 0 && (

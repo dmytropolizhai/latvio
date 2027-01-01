@@ -5,7 +5,7 @@ const ROWS = 8
 const STITCH_PX = 9
 const ACROSS = [0, 1, 2]
 
-const shortName = new Intl.DateTimeFormat('en', { weekday: 'short' })
+const shortName = new Intl.DateTimeFormat('en', { weekday: 'narrow' })
 const longName = new Intl.DateTimeFormat('en', { weekday: 'long' })
 
 /** One row of stitches per card, or per several once a day has more than `ROWS`. */

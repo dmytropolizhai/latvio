@@ -1,4 +1,5 @@
 import { TextToSpeech } from '@capacitor-community/text-to-speech'
+import { useIonViewWillLeave } from '@ionic/react'
 import { useCallback, useEffect, useId } from 'react'
 import { create } from 'zustand'
 
@@ -31,6 +32,8 @@ export function useSpeech() {
     if (useVoice.getState().owner === owner) silence()
   }, [owner])
 
+  // Ionic keeps the page under the next one, and the other tabs, as they are.
+  useIonViewWillLeave(stop, [stop])
   useEffect(() => stop, [stop])
 
   const speak = useCallback(

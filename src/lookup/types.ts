@@ -49,6 +49,8 @@ export type Description = {
   otherBases: string[]
   /** Only for verbs and their forms. */
   conjugation: Conjugation | null
+  /** True when some of this is missing and should be asked for again, if that is possible. */
+  isPartial?: boolean
 }
 
 export type DescriptionOutcome =
@@ -64,6 +66,16 @@ export type LookupResult = {
   translation: string
   description: DescriptionOutcome
   example: ExampleOutcome
+}
+
+/** Whether there is nothing left to ask the word services for. */
+export function isComplete({ description, example }: LookupResult): boolean {
+  return isDescriptionComplete(description) && example.status !== 'failed'
+}
+
+export function isDescriptionComplete(outcome: DescriptionOutcome): boolean {
+  if (outcome.status === 'found') return !outcome.description.isPartial
+  return outcome.status === 'none'
 }
 
 /** A lookup as shown on screen: the description and example can still be on their way. */

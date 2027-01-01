@@ -61,7 +61,9 @@ export function HomePage() {
     <IonPage>
       <IonHeader className="ion-no-border">
         <IonToolbar>
-          <IonTitle>Latvio</IonTitle>
+          <IonTitle role="heading" aria-level={1}>
+            Latvio
+          </IonTitle>
         </IonToolbar>
       </IonHeader>
 

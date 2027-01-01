@@ -49,6 +49,7 @@ export function PracticeStart({ deck, onStart, onExtra, onLookUp }: PracticeStar
 
       <h2 id="direction-title">Show first</h2>
       <IonSegment
+        scrollable
         value={direction}
         aria-labelledby="direction-title"
         onIonChange={(event) => {

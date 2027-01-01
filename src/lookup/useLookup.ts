@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { getLanguage, type TargetLanguageCode } from '../domain/languages.ts'
 import { findSaved, useVocabularyStore } from '../store/vocabulary.ts'
 import { lookupWord } from './lookupWord.ts'
 import { normalizeWord } from './text.ts'
-import { LookupError, type LookupErrorKind, type LookupProgress } from './types.ts'
+import { isComplete, LookupError, type LookupErrorKind, type LookupProgress } from './types.ts'
 
 export type LookupState =
   | { status: 'idle' }
@@ -14,12 +14,13 @@ export type LookupState =
 /**
  * Runs lookups one at a time: a new one cancels the one in flight.
  * Words in the history or the dictionary are answered from there without a network call.
+ *
+ * A word is remembered as soon as it is translated. The rest is filled in when it
+ * arrives, even if the user has gone back by then: a flashcard needs it too.
  */
 export function useLookup() {
   const [state, setState] = useState<LookupState>({ status: 'idle' })
   const inFlight = useRef<AbortController | null>(null)
-
-  useEffect(() => () => inFlight.current?.abort(), [])
 
   const lookup = useCallback(async (input: string, language: TargetLanguageCode) => {
     inFlight.current?.abort()
@@ -31,9 +32,9 @@ export function useLookup() {
       return
     }
 
-    const { history, dictionary, remember } = useVocabularyStore.getState()
+    const { history, dictionary, remember, complete } = useVocabularyStore.getState()
     const saved = findSaved([...history, ...dictionary], word, language)
-    if (saved && saved.description.status !== 'failed' && saved.example.status !== 'failed') {
+    if (saved && isComplete(saved)) {
       remember(saved)
       setState({ status: 'success', word, result: saved })
       return
@@ -43,15 +44,20 @@ export function useLookup() {
     inFlight.current = controller
     setState({ status: 'loading', word })
 
+    let isRemembered = false
     try {
       const result = await lookupWord(
         word,
         getLanguage(language),
         controller.signal,
-        (progress) => setState({ status: 'success', word, result: progress }),
+        (progress) => {
+          if (!isRemembered) remember(progress)
+          isRemembered = true
+          setState({ status: 'success', word, result: progress })
+        },
         saved,
       )
-      remember(result)
+      complete(result)
       setState({ status: 'success', word, result })
     } catch (error) {
       if (controller.signal.aborted) return

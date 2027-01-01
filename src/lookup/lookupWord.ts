@@ -2,12 +2,13 @@ import type { TargetLanguage } from '../domain/languages.ts'
 import { translate } from './mymemory.ts'
 import { findSentence } from './tatoeba.ts'
 import { findDescription } from './tezaurs.ts'
-import type {
-  DescriptionOutcome,
-  Example,
-  ExampleOutcome,
-  LookupProgress,
-  LookupResult,
+import {
+  isDescriptionComplete,
+  type DescriptionOutcome,
+  type Example,
+  type ExampleOutcome,
+  type LookupProgress,
+  type LookupResult,
 } from './types.ts'
 import { findUsage } from './wiktionary.ts'
 
@@ -70,9 +71,14 @@ async function findExample(
   }
 }
 
-async function describe(word: string, signal: AbortSignal): Promise<DescriptionOutcome> {
+/** `saved` is what was known before; it is kept when nothing better can be had. */
+async function describe(
+  word: string,
+  signal: AbortSignal,
+  saved: DescriptionOutcome,
+): Promise<DescriptionOutcome> {
   const { value } = await attempt(findDescription(word, signal))
-  if (!value) return { status: 'failed' }
+  if (!value) return saved
   if (!value.description) return { status: 'none', suggestions: value.suggestions }
   return { status: 'found', description: value.description }
 }
@@ -83,7 +89,8 @@ async function describe(word: string, signal: AbortSignal): Promise<DescriptionO
  *
  * Each part is reported through `onProgress` as soon as it is known. Only the
  * translation can fail the lookup: it is what the user asked for first.
- * Parts already present in `saved` are reused instead of fetched again.
+ * Parts already present in `saved` are reused instead of fetched again, and a
+ * partial description is shown until the full one arrives.
  */
 export async function lookupWord(
   word: string,
@@ -92,18 +99,21 @@ export async function lookupWord(
   onProgress?: (progress: LookupProgress) => void,
   saved?: LookupResult,
 ): Promise<LookupResult> {
-  const pendingDescription =
-    saved && saved.description.status !== 'failed' ? saved.description : describe(word, signal)
+  const savedDescription = saved?.description ?? { status: 'failed' }
+  const savedExample = saved?.example ?? { status: 'failed' }
+  const pendingDescription = isDescriptionComplete(savedDescription)
+    ? savedDescription
+    : describe(word, signal, savedDescription)
   const pendingExample =
-    saved && saved.example.status !== 'failed' ? saved.example : findExample(word, language, signal)
+    savedExample.status === 'failed' ? findExample(word, language, signal) : savedExample
   const translation = saved?.translation ?? (await translate(word, language.code, signal))
 
   let progress: LookupProgress = {
     word,
     language: language.code,
     translation,
-    description: { status: 'loading' },
-    example: { status: 'loading' },
+    description: savedDescription.status === 'failed' ? { status: 'loading' } : savedDescription,
+    example: savedExample.status === 'failed' ? { status: 'loading' } : savedExample,
   }
   function report(part: Partial<LookupProgress>): void {
     if (signal.aborted) return

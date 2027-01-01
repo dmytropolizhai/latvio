@@ -14,6 +14,7 @@
   --cloth: #9d2238;
   --cloth-figure: #fff3ef;
   --cloth-gold: #f0b545;
+  --gold-on-page: #9a6700; /* the bright gold is too pale without the cloth */
   --on-gold: #2b1318;
   --cloth-gold-on-ink: #f0b545;
   --marker: #fbe3b4;
@@ -50,6 +51,7 @@
     --cloth: #861c30;
     --cloth-figure: #f2dcd8;
     --cloth-gold: #dfa43a;
+    --gold-on-page: #dfa43a;
     --cloth-gold-on-ink: #7c4b00;
     --marker: #6b4a16;
   }
@@ -109,7 +111,7 @@ ion-button.text-button {
   --border-radius: var(--radius-small);
   --padding-start: var(--space-3);
   --padding-end: var(--space-3);
-  min-height: 44px;
+  min-height: 48px;
   margin-inline: calc(-1 * var(--space-3));
   font-size: 15px;
 }
@@ -139,6 +141,12 @@ ion-toast {
   --border-radius: var(--radius-small);
   --box-shadow: 0 8px 24px rgb(43 19 24 / 0.16);
   font-size: 15px;
+}
+
+ion-toolbar ion-buttons ion-button {
+  min-width: 48px;
+  min-height: 48px;
+  font-size: 16px;
 }
 
 ion-popover.select-popover {

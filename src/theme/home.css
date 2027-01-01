@@ -97,15 +97,16 @@ ion-title {
 /* ---- search ---- */
 
 .search {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-4) var(--space-3);
   padding-top: calc(40px + var(--space-3));
 }
 
 .word-field {
   position: relative;
-  grid-column: 1 / -1;
+  flex: 1 1 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
   border-bottom: 2px solid var(--ink);
@@ -139,8 +140,8 @@ ion-title {
 .clear-word {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   margin-right: calc(-1 * var(--space-3));
   border-radius: var(--radius-small);
   background: none;
@@ -152,6 +153,9 @@ ion-title {
   --padding-end: 0;
   --highlight-height: 0;
   --border-width: 0;
+  flex: 1 1 0;
+  /* Room for the longest name, or the button moves to a line of its own. */
+  min-width: min-content;
   min-height: 56px;
   font-size: 17px;
   font-weight: 600;
@@ -168,7 +172,9 @@ ion-title {
 }
 
 .translate {
-  height: 56px;
+  flex: 1 1 0;
+  min-width: max-content;
+  height: auto;
   min-height: 56px;
   font-size: 17px;
 }
@@ -180,6 +186,10 @@ ion-title {
 
 .translate.button-disabled {
   opacity: 1;
+}
+
+.hint p {
+  margin: 0;
 }
 
 .hint {
@@ -208,6 +218,7 @@ ion-title {
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
+  hyphens: auto;
   overflow-wrap: anywhere;
   animation: weave-in 0.35s var(--ease-out);
 }
@@ -318,7 +329,7 @@ ion-title {
 
 /* Tall enough to tap: these stand alone, unlike the words of a sentence. */
 .word-links .word-link {
-  min-height: 40px;
+  min-height: 48px;
   font-weight: 600;
 }
 
@@ -364,8 +375,9 @@ ion-segment-button {
   --indicator-color: var(--accent);
   --padding-start: var(--space-1);
   --padding-end: var(--space-1);
-  min-width: 0;
-  min-height: 44px;
+  flex: 1 0 auto;
+  min-width: auto;
+  min-height: 48px;
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0;
@@ -452,6 +464,7 @@ ion-segment-button {
   color: var(--muted);
   font: 400 16px/1.4 var(--ion-font-family);
   text-align: start;
+  hyphens: auto;
   overflow-wrap: anywhere;
 }
 
@@ -484,6 +497,24 @@ ion-segment-button {
   }
 }
 
+/* A phone on its side: one line of edge and fringe, so the form fits below it. */
+@media (max-height: 500px) {
+  .cloth-tall,
+  .cloth-medium,
+  .cloth-line {
+    height: calc(var(--stitch) * 7);
+  }
+
+  .search {
+    gap: var(--space-2) var(--space-3);
+    padding-top: 40px;
+  }
+
+  .search .word-field {
+    flex: 2 1 200px;
+  }
+}
+
 @media (max-width: 359px) {
   ion-segment-button {
     --padding-start: 0;
@@ -502,6 +533,7 @@ ion-segment-button {
   }
 
   .search {
+    display: grid;
     grid-template-columns: minmax(0, 1fr) 200px 184px;
     gap: var(--space-5);
     align-items: end;
