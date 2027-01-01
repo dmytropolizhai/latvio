@@ -48,12 +48,13 @@ export function WordPage({ tab }: { tab: TabName }) {
   const [nextLanguage, setNextLanguage] = useState<TargetLanguageCode | null>(null)
   // The form led on to another page; going back shows this page's word again.
   useIonViewDidLeave(() => {
-    setNextLanguage(null)
-    if (wasSubmitted.current) setQuery(word)
+    if (!wasSubmitted.current) return
     wasSubmitted.current = false
+    setQuery(word)
+    setNextLanguage(null)
   }, [word])
 
-  const { state, lookup } = useLookup()
+  const { state, lookup, cancel } = useLookup()
   useEffect(() => void lookup(word, language), [lookup, word, language])
 
   const isBusy =
@@ -63,8 +64,11 @@ export function WordPage({ tab }: { tab: TabName }) {
 
   function open(next: string, nextIn: TargetLanguageCode) {
     if (next !== word) router.push(wordPath(tab, nextIn, next))
-    else if (nextIn !== language) router.push(wordPath(tab, nextIn, word), 'none', 'replace')
-    else void lookup(word, language)
+    else if (nextIn !== language) {
+      // Nobody will see this answer. Once translated, the word is kept and gets its other parts.
+      if (state.status === 'loading') cancel()
+      router.push(wordPath(tab, nextIn, word), 'none', 'replace')
+    } else void lookup(word, language)
   }
 
   function changeLanguage(next: TargetLanguageCode) {

@@ -19,6 +19,7 @@ function latin1Bytes(text: string): Uint8Array {
 /** What the user typed, reduced to a clean lowercase word or phrase. */
 export function normalizeWord(input: string): string {
   return input
+    .normalize('NFC')
     .replace(/[^\p{L}\p{M}\s'-]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()

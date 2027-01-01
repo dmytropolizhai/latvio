@@ -18,6 +18,10 @@ describe('normalizeWord', () => {
     expect(normalizeWord('ĶIRSIS')).toBe('ķirsis')
   })
 
+  it('treats a letter and its separate diacritic as one letter', () => {
+    expect(normalizeWord('ma\u0304ja')).toBe('māja')
+  })
+
   it('drops punctuation and search operators', () => {
     expect(normalizeWord('"labu   rītu!"')).toBe('labu rītu')
     expect(normalizeWord('=māja*')).toBe('māja')

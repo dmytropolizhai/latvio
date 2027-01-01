@@ -16,6 +16,21 @@ const useVoice = create<{ owner: string | null; state: SpeechState }>()(() => ({
 // Speech that was stopped may never settle, or settle after a new one started.
 let latest = 0
 
+const ENGINE_CHECKS = 4
+const ENGINE_PAUSE_MS = 400
+
+/**
+ * Without this check a browser reads Latvian with a foreign voice. An engine that
+ * is still starting supports nothing yet, so a "no" counts only when it stays.
+ */
+async function hasVoice(): Promise<boolean> {
+  for (let check = 1; ; check++) {
+    const { supported } = await TextToSpeech.isLanguageSupported({ lang: LATVIAN })
+    if (supported || check === ENGINE_CHECKS) return supported
+    await new Promise((resolve) => setTimeout(resolve, ENGINE_PAUSE_MS))
+  }
+}
+
 function silence() {
   latest += 1
   useVoice.setState({ owner: null, state: 'idle' })
@@ -46,8 +61,7 @@ export function useSpeech() {
 
       finish('speaking')
       try {
-        // Without this check a browser reads Latvian with a foreign voice.
-        const { supported } = await TextToSpeech.isLanguageSupported({ lang: LATVIAN })
+        const supported = await hasVoice()
         if (id !== latest) return
         if (!supported) {
           finish('no-voice')

@@ -146,6 +146,13 @@ describe('what is known about a word', () => {
     expect(store.getState().dictionary).toEqual([IET])
   })
 
+  it('is stored part by part', async () => {
+    const store = await openStore()
+    store.getState().remember({ ...IET, description: { status: 'loading' }, example: { status: 'loading' } })
+    store.getState().complete({ ...IET, example: { status: 'loading' } })
+    expect(store.getState().history).toEqual([{ ...IET, example: { status: 'failed' } }])
+  })
+
   it('is taken from wherever there is more of it', async () => {
     const store = await openStore()
     const { findKnown } = await import('./vocabulary.ts')
@@ -155,6 +162,10 @@ describe('what is known about a word', () => {
     store.setState({ history: [] })
     store.getState().restoreHistory([failed])
     expect(store.getState().history).toEqual([IET])
+
+    store.setState({ dictionary: [] })
+    store.getState().restoreToDictionary(failed, 0)
+    expect(store.getState().dictionary).toEqual([IET])
   })
 })
 

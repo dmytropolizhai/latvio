@@ -22,9 +22,13 @@ export function useLookup() {
   const [state, setState] = useState<LookupState>({ status: 'idle' })
   const inFlight = useRef<AbortController | null>(null)
 
-  const lookup = useCallback(async (input: string, language: TargetLanguageCode) => {
+  const cancel = useCallback(() => {
     inFlight.current?.abort()
     inFlight.current = null
+  }, [])
+
+  const lookup = useCallback(async (input: string, language: TargetLanguageCode) => {
+    cancel()
 
     const word = normalizeWord(input)
     if (!word) {
@@ -47,25 +51,24 @@ export function useLookup() {
 
     let isRemembered = false
     try {
-      const result = await lookupWord(
+      await lookupWord(
         word,
         getLanguage(language),
         controller.signal,
         (progress) => {
-          if (!isRemembered) remember(progress)
+          if (isRemembered) complete(progress)
+          else remember(progress)
           isRemembered = true
           setState({ status: 'success', word, result: progress })
         },
         saved,
       )
-      complete(result)
-      setState({ status: 'success', word, result })
     } catch (error) {
       if (controller.signal.aborted) return
       const kind = error instanceof LookupError ? error.kind : 'service'
       setState({ status: 'error', word, kind })
     }
-  }, [])
+  }, [cancel])
 
-  return { state, lookup }
+  return { state, lookup, cancel }
 }

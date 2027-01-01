@@ -42,7 +42,7 @@ type VocabularyState = {
   /** Puts a translated word on top of the recent ones. */
   remember: (result: LookupProgress) => void
   /** Fills in what has arrived since `remember`, wherever the word is still kept. */
-  complete: (result: LookupResult) => void
+  complete: (progress: LookupProgress) => void
   /** Returns what it removed, for `restoreHistory`. */
   clearHistory: () => LookupResult[]
   /** Puts back cleared words, below the ones looked up since. */
@@ -200,11 +200,14 @@ export const useVocabularyStore = create<VocabularyState>()(
             dictionary: replaceSaved(state.dictionary, result),
           }
         }),
-      complete: (result) =>
-        set((state) => ({
-          history: replaceSaved(state.history, result),
-          dictionary: replaceSaved(state.dictionary, result),
-        })),
+      complete: (progress) =>
+        set((state) => {
+          const result = settle(progress)
+          return {
+            history: replaceSaved(state.history, result),
+            dictionary: replaceSaved(state.dictionary, result),
+          }
+        }),
       clearHistory: () => {
         const { history } = get()
         set({ history: [] })
@@ -231,11 +234,14 @@ export const useVocabularyStore = create<VocabularyState>()(
           dictionary: state.dictionary.filter((entry) => !isSameLookup(entry, word, language)),
         })),
       restoreToDictionary: (entry, index) =>
-        set(({ dictionary }) =>
-          findSaved(dictionary, entry.word, entry.language)
-            ? {}
-            : { dictionary: [...dictionary.slice(0, index), entry, ...dictionary.slice(index)] },
-        ),
+        set(({ history, dictionary }) => {
+          if (findSaved(dictionary, entry.word, entry.language)) return {}
+          // A removed word missed what has arrived since; the recent words didn't.
+          const known = mergeLookups(findSaved(history, entry.word, entry.language), entry)
+          return {
+            dictionary: [...dictionary.slice(0, index), known, ...dictionary.slice(index)],
+          }
+        }),
       recordAnswer: (key, answer, today) =>
         set(({ reviews, activity }) => {
           const oldest = addDays(today, -ACTIVITY_DAYS)

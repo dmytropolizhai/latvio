@@ -37,16 +37,23 @@ export function PracticePage() {
     end,
   )
 
+  const card = session?.queue[0]
+
   // A word can be removed in another tab while the session waits here.
   useEffect(() => {
     const keys = new Set(dictionary.map(keyOf))
     drop((key) => !keys.has(key))
   }, [dictionary, drop])
 
+  // Extra practice doesn't count for the schedule, so it gives way to words that are due.
+  const isOutdated = Boolean(session?.isExtra && card && deck.due.length > 0)
+  useEffect(() => {
+    if (isOutdated) end()
+  }, [isOutdated, end])
+
   const turn = session?.turn
   useEffect(() => void content.current?.scrollToTop(), [turn])
 
-  const card = session?.queue[0]
   const entry = card && dictionary.find((word) => keyOf(word) === card.key)
   const isAnswerWoven = card?.front === 'latvian' || session?.isRevealed
   const total = session ? session.done.length + session.queue.length : 0
