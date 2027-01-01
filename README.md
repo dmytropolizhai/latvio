@@ -115,6 +115,8 @@ continues where it was.
 
 ## Layout
 
+How the code works is explained in [docs/](docs/README.md).
+
 ```
 src/domain/languages.ts   target languages and their service codes
 src/lookup/               one client per service + lookupWord, which combines them
