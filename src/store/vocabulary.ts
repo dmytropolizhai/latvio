@@ -5,7 +5,7 @@ import {
   isTargetLanguageCode,
   type TargetLanguageCode,
 } from '../domain/languages.ts'
-import { isMojibake } from '../lookup/text.ts'
+import { repairMojibake } from '../lookup/text.ts'
 import {
   mergeLookups,
   type DescriptionOutcome,
@@ -130,7 +130,7 @@ function restoreDescription(
   return { status: 'failed' }
 }
 
-/** Garbled translations are dropped so that they get fetched again. */
+/** Earlier versions could save garbled translations. */
 function restore(saved: unknown, isCurrent: boolean): LookupResult[] {
   if (!Array.isArray(saved)) return []
   return (saved as LookupResult[])
@@ -138,11 +138,11 @@ function restore(saved: unknown, isCurrent: boolean): LookupResult[] {
       (entry) =>
         typeof entry?.word === 'string' &&
         typeof entry.translation === 'string' &&
-        isTargetLanguageCode(entry.language) &&
-        !isMojibake(entry.translation),
+        isTargetLanguageCode(entry.language),
     )
     .map((entry) => ({
       ...entry,
+      translation: repairMojibake(entry.translation),
       description: restoreDescription(entry.description, isCurrent),
       example: entry.example ?? { status: 'failed' },
     }))

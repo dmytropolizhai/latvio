@@ -85,6 +85,13 @@ describe('words saved by an earlier version', () => {
     expect(dictionary).toEqual([])
   })
 
+  it('have a garbled translation repaired, however often it was encoded', async () => {
+    const garble = (text: string) => String.fromCharCode(...new TextEncoder().encode(text))
+    const dictionary = [{ ...IET, translation: garble(garble('йти')) }]
+    stored.set('latvio', JSON.stringify({ version: 1, state: { language: 'uk', dictionary } }))
+    expect((await openStore()).getState().dictionary[0].translation).toBe('йти')
+  })
+
   it('are described anew when nothing was found then', async () => {
     const old = { version: 1, state: { language: 'uk', history: [IET] } }
     stored.set('latvio', JSON.stringify(old))
@@ -183,6 +190,17 @@ describe('what is known about a word', () => {
     expect(mergeDescriptions(partial('varēt', conjugation), partial('vara', null))).toEqual(
       partial('vara', conjugation),
     )
+  })
+
+  it('keeps a description when a slower lookup finds none', async () => {
+    const store = await openStore()
+    const description = {
+      status: 'found' as const,
+      description: { headword: 'iet', senses: [], similar: [], otherBases: [], conjugation: null },
+    }
+    store.setState({ history: [{ ...IET, description }] })
+    store.getState().complete(IET)
+    expect(store.getState().history[0].description).toEqual(description)
   })
 
   it('is not lost when an old page adds the word', async () => {

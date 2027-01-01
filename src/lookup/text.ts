@@ -70,9 +70,11 @@ export function isMojibake(text: string): boolean {
   }
 }
 
-/** Undoes the double encoding of `isMojibake` text; other text is returned as is. */
+/** Undoes the repeated encoding of `isMojibake` text; other text is returned as is. */
 export function repairMojibake(text: string): string {
-  return isMojibake(text) ? utf8.decode(latin1Bytes(text)) : text
+  let repaired = text
+  while (isMojibake(repaired)) repaired = utf8.decode(latin1Bytes(repaired))
+  return repaired
 }
 
 export function htmlToText(html: string): string {

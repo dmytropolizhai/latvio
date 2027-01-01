@@ -91,10 +91,10 @@ export function mergeDescriptions(
   saved: DescriptionOutcome,
   next: DescriptionOutcome,
 ): DescriptionOutcome {
-  if (worth(saved) > worth(next)) return saved
-  if (saved.status !== 'found' || next.status !== 'found' || !next.description.isPartial) {
-    return next
-  }
+  if (saved.status !== 'found') return worth(saved) > worth(next) ? saved : next
+  // There was a description before, so it is the page that couldn't be read.
+  if (next.status !== 'found' || worth(saved) > worth(next)) return saved
+  if (!next.description.isPartial) return next
   const conjugation = next.description.conjugation ?? saved.description.conjugation
   return { ...next, description: { ...next.description, conjugation } }
 }
