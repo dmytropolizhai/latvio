@@ -43,6 +43,7 @@ export function WordPage({ tab }: { tab: TabName }) {
   const word = wordFromParam(params.word)
   const language = isTargetLanguageCode(params.language) ? params.language : preferredLanguage
 
+  const content = useRef<HTMLIonContentElement>(null)
   const wasSubmitted = useRef(false)
   const [query, setQuery] = useState(word)
   /** Picked while another word is being typed, so it is meant for that word. */
@@ -62,6 +63,7 @@ export function WordPage({ tab }: { tab: TabName }) {
   useIonViewWillEnter(() => {
     const isOpenedAnew = router.routeInfo.routeDirection === 'forward'
     if (isOpenedAnew) {
+      void content.current?.scrollToTop()
       setQuery(word)
       setNextLanguage(null)
     }
@@ -108,7 +110,7 @@ export function WordPage({ tab }: { tab: TabName }) {
         </IonToolbar>
       </IonHeader>
 
-      <IonContent>
+      <IonContent ref={content}>
         <main className="home">
           <Cloth word={normalizeWord(query) || 'latvio'} size="line" isWeaving={isBusy} />
 

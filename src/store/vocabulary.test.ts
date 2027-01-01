@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LookupProgress, LookupResult } from '../lookup/types.ts'
+import type { Conjugation, LookupProgress, LookupResult } from '../lookup/types.ts'
 
 const stored = new Map<string, string>()
 
@@ -164,6 +164,25 @@ describe('what is known about a word', () => {
     store.getState().remember({ ...IET, description: { status: 'loading' }, example: { status: 'loading' } })
     store.getState().complete({ ...IET, example: { status: 'loading' } })
     expect(store.getState().history).toEqual([{ ...IET, example: { status: 'failed' } }])
+  })
+
+  it('keeps a conjugation that a later, partial answer lacks', async () => {
+    const { mergeDescriptions } = await import('../lookup/types.ts')
+    const partial = (headword: string, conjugation: Conjugation | null) => ({
+      status: 'found' as const,
+      description: {
+        headword,
+        senses: [],
+        similar: [],
+        otherBases: [],
+        conjugation,
+        isPartial: true,
+      },
+    })
+    const conjugation = { infinitive: 'varēt' } as Conjugation
+    expect(mergeDescriptions(partial('varēt', conjugation), partial('vara', null))).toEqual(
+      partial('vara', conjugation),
+    )
   })
 
   it('is not lost when an old page adds the word', async () => {

@@ -51,6 +51,17 @@ describe('findDescription', () => {
     expect(description?.headword).toBe('būt')
   })
 
+  it('falls back to the name when the base word has no entry', async () => {
+    pages.set(
+      'sava',
+      `<div id="similarWords"><span>forma šķirklī </span><a href="/savs:1">savs</a>` +
+        `<span>cits burtu lielums: </span><a href="/Sava:1">Sava</a></div><a href="/_search/x">`,
+    )
+    pages.set('Sava:1', entry('Sava', 'Upe Balkānos.'))
+    const { description } = await findDescription('sava', signal)
+    expect(description?.headword).toBe('Sava')
+  })
+
   it('describes a pronoun by its base word, not by a town of that name', async () => {
     pages.set(
       'viņa',

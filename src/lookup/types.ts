@@ -86,13 +86,25 @@ function worth(outcome: DescriptionOutcome | ExampleOutcome): number {
     : 2
 }
 
+/** The better of two answers. Two partial ones may each lack what the other has. */
+export function mergeDescriptions(
+  saved: DescriptionOutcome,
+  next: DescriptionOutcome,
+): DescriptionOutcome {
+  if (worth(saved) > worth(next)) return saved
+  if (saved.status !== 'found' || next.status !== 'found' || !next.description.isPartial) {
+    return next
+  }
+  const conjugation = next.description.conjugation ?? saved.description.conjugation
+  return { ...next, description: { ...next.description, conjugation } }
+}
+
 /** `next`, except for the parts that `saved` knows better: a failure never replaces an answer. */
 export function mergeLookups(saved: LookupResult | undefined, next: LookupResult): LookupResult {
   if (!saved) return next
   return {
     ...next,
-    description:
-      worth(saved.description) > worth(next.description) ? saved.description : next.description,
+    description: mergeDescriptions(saved.description, next.description),
     example: worth(saved.example) > worth(next.example) ? saved.example : next.example,
   }
 }

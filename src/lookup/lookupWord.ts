@@ -4,6 +4,7 @@ import { findSentence } from './tatoeba.ts'
 import { findDescription } from './tezaurs.ts'
 import {
   isDescriptionComplete,
+  mergeDescriptions,
   type DescriptionOutcome,
   type Example,
   type ExampleOutcome,
@@ -84,7 +85,7 @@ async function describe(
     if (saved.status === 'found') return saved
     return { status: 'none', suggestions: value.suggestions }
   }
-  return { status: 'found', description: value.description }
+  return mergeDescriptions(saved, { status: 'found', description: value.description })
 }
 
 /**

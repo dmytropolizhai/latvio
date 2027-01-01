@@ -150,6 +150,19 @@ function pickRelated(words: BaseWord[]): BaseWord[] {
   return [first, ...verbsFirst].slice(0, MAX_RELATED_PAGES)
 }
 
+async function fetchRelated(words: BaseWord[], signal: AbortSignal) {
+  const answers = await Promise.allSettled(
+    pickRelated(words).map(({ path }) => fetchEntry(path, signal)),
+  )
+  signal.throwIfAborted()
+  return {
+    pages: answers
+      .map((answer) => (answer.status === 'fulfilled' ? answer.value : null))
+      .filter((page) => page !== null),
+    failure: answers.find((answer) => answer.status === 'rejected'),
+  }
+}
+
 /**
  * The Latvian meanings of a word, or of its base word if it is an inflected
  * form. "gāju" is both a noun of its own and a form of "iet", so the base words
@@ -165,17 +178,12 @@ export async function findDescription(
   // Words arrive in lower case, but names have their entry under "Rīga". A base
   // word is the better guess: "bija" is from "būt", and seldom the river Bija.
   const capitalized = own.suggestions.filter((suggestion) => isSameWord(suggestion.word, word))
-  const others = own.entry || own.bases.length > 0 ? own.bases : capitalized
   const isOwnComplete = own.entry !== null && own.conjugation !== null
-  const related = isOwnComplete ? [] : pickRelated(others)
-  const answers = await Promise.allSettled(related.map(({ path }) => fetchEntry(path, signal)))
-  signal.throwIfAborted()
-
-  const relatedPages = answers.map((answer) =>
-    answer.status === 'fulfilled' ? answer.value : null,
-  )
-  const pages = [own, ...relatedPages].filter((page) => page !== null)
-  const failure = answers.find((answer) => answer.status === 'rejected')
+  let { pages, failure } = await fetchRelated(isOwnComplete ? [] : own.bases, signal)
+  pages = [own, ...pages]
+  if (!failure && !pages.some((page) => page.entry)) {
+    ;({ pages, failure } = await fetchRelated(capitalized, signal))
+  }
 
   const entry = pages.find((page) => page.entry)?.entry
   if (!entry) {
