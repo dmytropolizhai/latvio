@@ -67,6 +67,10 @@ describe('html helpers', () => {
     )
   })
 
+  it('decodes the dash of a missing verb form', () => {
+    expect(decodeEntities('&mdash;')).toBe('—')
+  })
+
   it('strips tags', () => {
     expect(htmlToText('ieslēgt <b>ledusskapi</b>')).toBe('ieslēgt ledusskapi')
   })

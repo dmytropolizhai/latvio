@@ -78,6 +78,25 @@ export function isDescriptionComplete(outcome: DescriptionOutcome): boolean {
   return outcome.status === 'none'
 }
 
+/** How much there is to lose: nothing, a part, or everything there is to know. */
+function worth(outcome: DescriptionOutcome | ExampleOutcome): number {
+  if (outcome.status === 'failed') return 0
+  return outcome.status === 'found' && 'description' in outcome && outcome.description.isPartial
+    ? 1
+    : 2
+}
+
+/** `next`, except for the parts that `saved` knows better: a failure never replaces an answer. */
+export function mergeLookups(saved: LookupResult | undefined, next: LookupResult): LookupResult {
+  if (!saved) return next
+  return {
+    ...next,
+    description:
+      worth(saved.description) > worth(next.description) ? saved.description : next.description,
+    example: worth(saved.example) > worth(next.example) ? saved.example : next.example,
+  }
+}
+
 /** A lookup as shown on screen: the description and example can still be on their way. */
 export type LookupProgress = Omit<LookupResult, 'description' | 'example'> & {
   description: DescriptionOutcome | { status: 'loading' }

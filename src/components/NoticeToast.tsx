@@ -20,7 +20,8 @@ export function NoticeToast() {
           message: notice.message,
           duration: 5000,
           position: 'bottom',
-          positionAnchor: 'tabs',
+          // Ionic hides the tabs while the keyboard is open.
+          positionAnchor: document.getElementById('tabs')?.offsetHeight ? 'tabs' : undefined,
           buttons: [{ text: 'Undo', handler: notice.undo }],
         }),
       )

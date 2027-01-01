@@ -151,12 +151,12 @@ export async function findDescription(
   const own = await fetchEntry(encodeURIComponent(word), signal)
   if (!own) return { description: null, suggestions: [] }
 
-  // Words arrive in lower case, but names have their entry under "Rīga".
+  // Words arrive in lower case, but names have their entry under "Rīga". A base
+  // word is the better guess: "bija" is from "būt", and seldom the river Bija.
   const capitalized = own.suggestions.filter((suggestion) => isSameWord(suggestion.word, word))
+  const others = own.entry || own.bases.length > 0 ? own.bases : capitalized
   const isOwnComplete = own.entry !== null && own.conjugation !== null
-  const related = isOwnComplete
-    ? []
-    : (own.entry ? own.bases : [...capitalized, ...own.bases]).slice(0, MAX_RELATED_PAGES)
+  const related = isOwnComplete ? [] : others.slice(0, MAX_RELATED_PAGES)
   const answers = await Promise.allSettled(related.map(({ path }) => fetchEntry(path, signal)))
   signal.throwIfAborted()
 
@@ -169,25 +169,24 @@ export async function findDescription(
   const entry = pages.find((page) => page.entry)?.entry
   if (!entry) {
     if (failure) throw failure.reason
-    const others = own.suggestions.map((suggestion) => suggestion.word)
+    const similarlySpelled = own.suggestions.map((suggestion) => suggestion.word)
     return {
       description: null,
       suggestions: rankSuggestions(
-        unique(others).filter((other) => !isSameWord(other, word)),
+        unique(similarlySpelled).filter((other) => !isSameWord(other, word)),
         word,
       ),
     }
   }
-  const conjugation = pages.find((page) => page.conjugation)?.conjugation ?? null
   return {
     description: {
       ...entry,
       otherBases: unique(own.bases.map((base) => base.word)).filter(
         (base) => base !== entry.headword && base !== word,
       ),
-      conjugation,
-      // What the missing page would have added is asked for next time.
-      ...(failure && !conjugation && { isPartial: true }),
+      conjugation: pages.find((page) => page.conjugation)?.conjugation ?? null,
+      // The missing page may have had the better answer, so it is asked again next time.
+      ...(failure && { isPartial: true }),
     },
     suggestions: [],
   }

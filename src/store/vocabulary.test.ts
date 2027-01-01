@@ -129,6 +129,35 @@ describe('practice', () => {
   })
 })
 
+describe('what is known about a word', () => {
+  const failed: LookupResult = {
+    ...IET,
+    description: { status: 'failed' },
+    example: { status: 'failed' },
+  }
+
+  it('is not lost when a slower lookup of the same word fails', async () => {
+    const store = await openStore()
+    store.getState().remember(IET)
+    store.getState().addToDictionary(IET)
+    store.getState().remember(failed)
+    store.getState().complete(failed)
+    expect(store.getState().history).toEqual([IET])
+    expect(store.getState().dictionary).toEqual([IET])
+  })
+
+  it('is taken from wherever there is more of it', async () => {
+    const store = await openStore()
+    const { findKnown } = await import('./vocabulary.ts')
+    store.setState({ history: [failed], dictionary: [IET] })
+    expect(findKnown(store.getState(), 'iet', 'uk')).toEqual(IET)
+
+    store.setState({ history: [] })
+    store.getState().restoreHistory([failed])
+    expect(store.getState().history).toEqual([IET])
+  })
+})
+
 describe('undo', () => {
   const words = ['viens', 'divi', 'trīs'].map((word) => ({ ...IET, word }))
 

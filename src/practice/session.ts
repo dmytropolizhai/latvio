@@ -6,6 +6,12 @@ import type { Grade } from './schedule.ts'
 
 export const SESSION_SIZE = 20
 
+/**
+ * The buttons change places between question and answer, so the second tap of a
+ * double tap would land on the next one.
+ */
+export const DOUBLE_TAP_MS = 350
+
 export type Card = {
   /** See `keyOf`. */
   key: string
@@ -25,6 +31,8 @@ export type Session = {
   turn: number
   /** Extra practice, which leaves the schedule as it is. */
   isExtra: boolean
+  /** When the buttons last changed. */
+  changedAt: number
 }
 
 type SessionState = {
@@ -46,6 +54,10 @@ export function shuffle<T>(items: readonly T[], random: () => number = Math.rand
   return result
 }
 
+function isDoubleTap(session: Session): boolean {
+  return performance.now() - session.changedAt < DOUBLE_TAP_MS
+}
+
 function frontOf(direction: PracticeDirection): Card['front'] {
   if (direction === 'mixed') return Math.random() < 0.5 ? 'latvian' : 'translation'
   return direction
@@ -63,18 +75,29 @@ export const useSession = create<SessionState>()((set, get) => ({
       (word): Card => ({ key: keyOf(word), front: frontOf(direction) }),
     )
     set({
-      session: { queue, done: [], missed: [], isRevealed: false, turn: 0, isExtra },
+      session: {
+        queue,
+        done: [],
+        missed: [],
+        isRevealed: false,
+        turn: 0,
+        isExtra,
+        changedAt: performance.now(),
+      },
     })
   },
 
   reveal: () =>
-    set(({ session }) => ({ session: session && { ...session, isRevealed: true } })),
+    set(({ session }) =>
+      session && !session.isRevealed && !isDoubleTap(session)
+        ? { session: { ...session, isRevealed: true, changedAt: performance.now() } }
+        : {},
+    ),
 
   answer: (grade) => {
     const { session } = get()
     const [card, ...rest] = session?.queue ?? []
-    // A second tap on a button must not grade the next card, which is still hidden.
-    if (!session || !card || !session.isRevealed) return
+    if (!session || !card || !session.isRevealed || isDoubleTap(session)) return
 
     const today = toDay(new Date())
     useVocabularyStore.getState().recordAnswer(card.key, session.isExtra ? null : grade, today)
@@ -91,6 +114,7 @@ export const useSession = create<SessionState>()((set, get) => ({
             : session.missed,
         isRevealed: false,
         turn: session.turn + 1,
+        changedAt: performance.now(),
       },
     })
   },

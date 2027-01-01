@@ -5,6 +5,9 @@ const HTML_ENTITIES: Record<string, string> = {
   quot: '"',
   apos: "'",
   nbsp: ' ',
+  ndash: '–',
+  mdash: '—',
+  hellip: '…',
 }
 
 const utf8 = new TextDecoder('utf-8', { fatal: true })

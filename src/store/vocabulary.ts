@@ -6,11 +6,12 @@ import {
   type TargetLanguageCode,
 } from '../domain/languages.ts'
 import { isMojibake } from '../lookup/text.ts'
-import type {
-  Description,
-  DescriptionOutcome,
-  LookupProgress,
-  LookupResult,
+import {
+  mergeLookups,
+  type Description,
+  type DescriptionOutcome,
+  type LookupProgress,
+  type LookupResult,
 } from '../lookup/types.ts'
 import { addDays, isDay, type Day } from '../practice/calendar.ts'
 import { grade, type Grade, type Review } from '../practice/schedule.ts'
@@ -76,8 +77,19 @@ export function findSaved(
 
 function replaceSaved(entries: LookupResult[], result: LookupResult): LookupResult[] {
   return entries.map((entry) =>
-    isSameLookup(entry, result.word, result.language) ? result : entry,
+    isSameLookup(entry, result.word, result.language) ? mergeLookups(entry, result) : entry,
   )
+}
+
+/** The best of what the recent words and the dictionary know about a word. */
+export function findKnown(
+  { history, dictionary }: Pick<VocabularyState, 'history' | 'dictionary'>,
+  word: string,
+  language: TargetLanguageCode,
+): LookupResult | undefined {
+  const recent = findSaved(history, word, language)
+  const kept = findSaved(dictionary, word, language)
+  return kept ? mergeLookups(recent, kept) : recent
 }
 
 /** Parts still on their way are marked as failed, so that opening the word fetches them. */
@@ -96,7 +108,9 @@ function settle(progress: LookupProgress): LookupResult {
  */
 function restoreDescription(saved: DescriptionOutcome | undefined): DescriptionOutcome {
   if (saved?.status === 'found' && Array.isArray(saved.description?.senses)) {
-    if ('conjugation' in saved.description) return saved
+    // Version 1.1 kept the dashes of missing verb forms as "&mdash;".
+    const hasBadForms = JSON.stringify(saved.description.conjugation ?? null).includes('&mdash;')
+    if ('conjugation' in saved.description && !hasBadForms) return saved
     const { headword, senses } = saved.description as Description
     return {
       status: 'found',
@@ -172,7 +186,10 @@ export const useVocabularyStore = create<VocabularyState>()(
       setLanguage: (language) => set({ language }),
       remember: (progress) =>
         set((state) => {
-          const result = settle(progress)
+          const result = mergeLookups(
+            findKnown(state, progress.word, progress.language),
+            settle(progress),
+          )
           return {
             history: [
               result,
@@ -194,10 +211,13 @@ export const useVocabularyStore = create<VocabularyState>()(
         return history
       },
       restoreHistory: (entries) =>
-        set(({ history }) => ({
+        set(({ history, dictionary }) => ({
           history: [
             ...history,
-            ...entries.filter((entry) => !findSaved(history, entry.word, entry.language)),
+            ...entries
+              .filter((entry) => !findSaved(history, entry.word, entry.language))
+              // Cleared words missed what has arrived since; the dictionary didn't.
+              .map((entry) => mergeLookups(findSaved(dictionary, entry.word, entry.language), entry)),
           ].slice(0, HISTORY_LIMIT),
         })),
       addToDictionary: (result) =>

@@ -5,7 +5,7 @@ vi.stubGlobal('window', {
   localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
 })
 const { useVocabularyStore } = await import('../store/vocabulary.ts')
-const { SESSION_SIZE, useSession } = await import('./session.ts')
+const { DOUBLE_TAP_MS, SESSION_SIZE, useSession } = await import('./session.ts')
 const { summarizeDeck } = await import('./deck.ts')
 
 function word(text: string): LookupResult {
@@ -20,9 +20,18 @@ function word(text: string): LookupResult {
 
 const WORDS = ['iet', 'māja', 'saule'].map(word)
 const session = () => useSession.getState().session!
-const { start, reveal, answer, drop, end } = useSession.getState()
+const { start, drop, end, ...tap } = useSession.getState()
+const reveal = () => {
+  vi.advanceTimersByTime(DOUBLE_TAP_MS)
+  tap.reveal()
+}
+const answer = (...args: Parameters<typeof tap.answer>) => {
+  vi.advanceTimersByTime(DOUBLE_TAP_MS)
+  tap.answer(...args)
+}
 
 beforeEach(() => {
+  vi.useFakeTimers({ now: new Date(2027, 0, 1, 12) })
   end()
   useVocabularyStore.setState({ dictionary: WORDS, reviews: {}, activity: {}, direction: 'latvian' })
 })
@@ -53,6 +62,19 @@ describe('a session', () => {
     answer('good')
     answer('good')
     expect(session().done).toHaveLength(1)
+  })
+
+  it('takes a double tap for a single one', () => {
+    start(WORDS)
+    reveal()
+    tap.answer('good')
+    expect(session().done).toHaveLength(0)
+    expect(session().isRevealed).toBe(true)
+
+    answer('good')
+    tap.reveal()
+    expect(session().done).toHaveLength(1)
+    expect(session().isRevealed).toBe(false)
   })
 
   it('leaves the schedule alone in extra practice', () => {

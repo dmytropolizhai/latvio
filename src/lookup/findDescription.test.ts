@@ -39,6 +39,18 @@ describe('findDescription', () => {
     expect(description?.senses[0].gloss).toBe('Latvijas galvaspilsēta.')
   })
 
+  it('prefers the base word of a form to a name that is spelled the same', async () => {
+    pages.set(
+      'bija',
+      `<div id="similarWords"><span>cits burtu lielums: </span><a href="/Bija:1">Bija</a>` +
+        `<span>forma šķirklī </span><a href="/būt:1">būt</a></div><a href="/_search/x">`,
+    )
+    pages.set('Bija:1', entry('Bija', 'Upe Brazīlijā.'))
+    pages.set('būt:1', entry('būt', 'Eksistēt.'))
+    const { description } = await findDescription('bija', signal)
+    expect(description?.headword).toBe('būt')
+  })
+
   it("keeps the word's own description when a base word can't be loaded", async () => {
     pages.set('gāju', entry('gāju', 'Gājputnu.') + nearby('forma šķirklī', 'iet:1', 'iet'))
     pages.set('iet:1', new LookupError('network', 'timeout'))

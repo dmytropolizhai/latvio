@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { getLanguage, type TargetLanguageCode } from '../domain/languages.ts'
-import { findSaved, useVocabularyStore } from '../store/vocabulary.ts'
+import { findKnown, useVocabularyStore } from '../store/vocabulary.ts'
 import { lookupWord } from './lookupWord.ts'
 import { normalizeWord } from './text.ts'
 import { isComplete, LookupError, type LookupErrorKind, type LookupProgress } from './types.ts'
@@ -32,8 +32,9 @@ export function useLookup() {
       return
     }
 
-    const { history, dictionary, remember, complete } = useVocabularyStore.getState()
-    const saved = findSaved([...history, ...dictionary], word, language)
+    const vocabulary = useVocabularyStore.getState()
+    const { remember, complete } = vocabulary
+    const saved = findKnown(vocabulary, word, language)
     if (saved && isComplete(saved)) {
       remember(saved)
       setState({ status: 'success', word, result: saved })
