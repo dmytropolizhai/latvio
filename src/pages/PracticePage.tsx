@@ -16,6 +16,7 @@ import { Flashcard } from '../components/Flashcard.tsx'
 import { GradeButtons } from '../components/GradeButtons.tsx'
 import { PracticeStart } from '../components/PracticeStart.tsx'
 import { SessionSummary } from '../components/SessionSummary.tsx'
+import { WeekChart } from '../components/WeekChart.tsx'
 import { tabPath, wordPath } from '../navigation/paths.ts'
 import { PRIORITY, useBackButton } from '../navigation/useBackButton.ts'
 import { useOpenPage } from '../navigation/useOpenPage.ts'
@@ -27,6 +28,7 @@ import { keyOf, useVocabularyStore } from '../store/vocabulary.ts'
 export function PracticePage() {
   const dictionary = useVocabularyStore((store) => store.dictionary)
   const reviews = useVocabularyStore((store) => store.reviews)
+  const activity = useVocabularyStore((store) => store.activity)
   const { session, start, reveal, answer, drop, end } = useSession()
   const deck = useDeck()
   const router = useIonRouter()
@@ -86,8 +88,12 @@ export function PracticePage() {
                 deck={deck}
                 onStart={() => start(deck.due)}
                 onExtra={() => start(shuffle(dictionary), { isExtra: true })}
-                onLookUp={() => openPage(tabPath('home'), 'none')}
+                onLearn={() => openPage(tabPath('home'), 'none')}
+                onLookUp={() => openPage(tabPath('lookup'), 'none')}
               />
+            )}
+            {!session && dictionary.length > 0 && (
+              <WeekChart activity={activity} today={deck.today} />
             )}
 
             {session && card && entry && (

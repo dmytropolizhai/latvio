@@ -564,12 +564,6 @@ ion-segment-button {
   .word-field {
     grid-column: auto;
   }
-
-  .overview {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 408px;
-    gap: var(--space-7);
-  }
 }
 
 @media (min-width: 1024px) and (min-height: 760px) {

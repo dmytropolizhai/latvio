@@ -4,31 +4,27 @@ import {
   IonPage,
   IonTitle,
   IonToolbar,
-  useIonViewDidLeave,
+  useIonViewDidEnter,
 } from '@ionic/react'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { Cloth } from '../cloth/Cloth.tsx'
-import { RecentWords } from '../components/RecentWords.tsx'
-import { SearchForm } from '../components/SearchForm.tsx'
+import { LanguageSelect } from '../components/LanguageSelect.tsx'
+import { LessonPath } from '../components/LessonPath.tsx'
 import { TodayPanel } from '../components/TodayPanel.tsx'
 import { UpdateCard } from '../components/UpdateCard.tsx'
-import { WeekChart } from '../components/WeekChart.tsx'
-import type { TargetLanguageCode } from '../domain/languages.ts'
-import { normalizeWord } from '../lookup/text.ts'
-import { tabPath, wordPath } from '../navigation/paths.ts'
+import { LESSONS, nextLesson } from '../lessons/course.ts'
+import { lessonPath, tabPath } from '../navigation/paths.ts'
 import { useOpenPage } from '../navigation/useOpenPage.ts'
 import { useDeck } from '../practice/deck.ts'
 import { streakOf } from '../practice/schedule.ts'
 import { useSession } from '../practice/session.ts'
 import { useVocabularyStore } from '../store/vocabulary.ts'
 
-/** Look up a word, and see how learning is going. */
+/** The path of lessons, and how learning is going. */
 export function HomePage() {
   const language = useVocabularyStore((store) => store.language)
   const setLanguage = useVocabularyStore((store) => store.setLanguage)
-  const isFirstVisit = useVocabularyStore(
-    ({ history, dictionary }) => history.length === 0 && dictionary.length === 0,
-  )
+  const finished = useVocabularyStore((store) => store.lessons)
   const activity = useVocabularyStore((store) => store.activity)
   const session = useSession((state) => state.session)
   const startSession = useSession((state) => state.start)
@@ -36,17 +32,21 @@ export function HomePage() {
   const deck = useDeck()
   const openPage = useOpenPage()
 
-  const [query, setQuery] = useState('')
-  const wasSubmitted = useRef(false)
-  // A looked-up word is done with; one still being typed is kept.
-  useIonViewDidLeave(() => {
-    if (wasSubmitted.current) setQuery('')
-    wasSubmitted.current = false
-  })
-
-  function open(word: string, wordLanguage: TargetLanguageCode) {
-    openPage(wordPath('home', wordLanguage, word))
-  }
+  const next = nextLesson(finished)
+  const content = useRef<HTMLIonContentElement>(null)
+  const nextStop = useRef<HTMLButtonElement>(null)
+  const shownNext = useRef<string | undefined>(undefined)
+  // Brings the lesson to take into view. Once per lesson, so that coming back from
+  // a word leaves the page where it was, and not for the first: the page starts at its top.
+  useIonViewDidEnter(() => {
+    if (shownNext.current === next?.id || next === LESSONS[0]) return
+    shownNext.current = next?.id
+    const stop = nextStop.current?.getBoundingClientRect()
+    const view = content.current?.getBoundingClientRect()
+    if (stop && view && (stop.top < view.top || stop.bottom > view.bottom)) {
+      nextStop.current?.scrollIntoView({ block: 'center' })
+    }
+  }, [next?.id])
 
   function practice() {
     if (isUnderWay) resumeSession()
@@ -59,9 +59,9 @@ export function HomePage() {
     session !== null &&
     session.queue.length > 0 &&
     (!session.isExtra || deck.due.length === 0)
-  const streak = streakOf(activity, deck.today)
   const { stages } = deck
   const wordCount = stages.new + stages.learning + stages.known
+  const finishedCount = LESSONS.filter((lesson) => Object.hasOwn(finished, lesson.id)).length
 
   return (
     <IonPage>
@@ -70,62 +70,50 @@ export function HomePage() {
           <IonTitle role="heading" aria-level={1}>
             Latvio
           </IonTitle>
+          <LanguageSelect value={language} onChange={setLanguage} isInToolbar />
         </IonToolbar>
       </IonHeader>
 
-      <IonContent>
+      <IonContent ref={content}>
         <main className="home">
           <UpdateCard />
-          <Cloth
-            word={normalizeWord(query) || 'latvio'}
-            size={isFirstVisit ? 'tall' : 'line'}
-            isWeaving={false}
-          />
+          <Cloth word="latvio" size="line" isWeaving={false} />
 
-          <div className="column">
-            <SearchForm
-              query={query}
-              language={language}
-              isTranslating={false}
-              onQueryChange={setQuery}
-              onLanguageChange={setLanguage}
-              onSubmit={(word) => {
-                wasSubmitted.current = true
-                open(word, language)
-              }}
-            />
-
-            {isFirstVisit ? (
-              <p className="hint">
-                Type a Latvian word to see its translation, meaning and an example sentence.
-              </p>
-            ) : (
-              <div className="overview">
-                <div>
-                  <TodayPanel deck={deck} isUnderWay={isUnderWay} onPractice={practice} />
-                  {wordCount > 0 && (
-                    <>
-                      <dl className="figures">
-                        <div>
-                          <dt>In dictionary</dt>
-                          <dd>{wordCount}</dd>
-                        </div>
-                        <div>
-                          <dt>Known</dt>
-                          <dd>{stages.known}</dd>
-                        </div>
-                        <div>
-                          <dt>Days in a row</dt>
-                          <dd>{streak}</dd>
-                        </div>
-                      </dl>
-                      <WeekChart activity={activity} today={deck.today} />
-                    </>
-                  )}
-                </div>
-                <RecentWords onSelect={(entry) => open(entry.word, entry.language)} />
-              </div>
+          <div className="column learn">
+            {finishedCount === 0 && (
+              <section className="intro">
+                <h2>Learn Latvian a few words at a time</h2>
+                <p>
+                  A lesson shows you six words and asks for them. After that they come back as
+                  flashcards, just before you would forget them.
+                </p>
+              </section>
             )}
+            {(finishedCount > 0 || wordCount > 0) && (
+              <dl className="figures">
+                <div>
+                  <dt>Lessons</dt>
+                  <dd>
+                    {finishedCount} <small>of {LESSONS.length}</small>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Words</dt>
+                  <dd>{wordCount}</dd>
+                </div>
+                <div>
+                  <dt>Days in a row</dt>
+                  <dd>{streakOf(activity, deck.today)}</dd>
+                </div>
+              </dl>
+            )}
+            <TodayPanel deck={deck} isUnderWay={isUnderWay} onPractice={practice} />
+            <LessonPath
+              finished={finished}
+              next={next}
+              nextStop={nextStop}
+              onOpen={(lesson) => openPage(lessonPath(lesson.id))}
+            />
           </div>
         </main>
       </IonContent>

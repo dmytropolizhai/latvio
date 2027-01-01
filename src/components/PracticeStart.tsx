@@ -15,10 +15,11 @@ type PracticeStartProps = {
   deck: ReturnType<typeof useDeck>
   onStart: () => void
   onExtra: () => void
+  onLearn: () => void
   onLookUp: () => void
 }
 
-export function PracticeStart({ deck, onStart, onExtra, onLookUp }: PracticeStartProps) {
+export function PracticeStart({ deck, onStart, onExtra, onLearn, onLookUp }: PracticeStartProps) {
   const direction = useVocabularyStore((store) => store.direction)
   const setDirection = useVocabularyStore((store) => store.setDirection)
   const { due, stages, next, today } = deck
@@ -28,10 +29,13 @@ export function PracticeStart({ deck, onStart, onExtra, onLookUp }: PracticeStar
       <section className="empty">
         <h1>Your words become flashcards</h1>
         <p>
-          Look up a word and tap “Add to dictionary”. Latvio then asks you for it just before you
-          would forget it.
+          Finish a lesson, or look up a word and tap “Add to dictionary”. Latvio then asks you for
+          each word just before you would forget it.
         </p>
-        <IonButton onClick={onLookUp}>Look up a word</IonButton>
+        <IonButton onClick={onLearn}>Start a lesson</IonButton>
+        <IonButton fill="clear" onClick={onLookUp}>
+          Look up a word
+        </IonButton>
       </section>
     )
   }

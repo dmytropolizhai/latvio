@@ -77,10 +77,11 @@ export function DictionaryPage() {
             <section className="empty">
               <h2>No words kept yet</h2>
               <p>
-                Look up a word and tap “Add to dictionary”. It stays on this phone and comes back
-                as a flashcard.
+                The words of a finished lesson are kept here, and so is any word you look up and
+                add. They stay on this phone and come back as flashcards.
               </p>
-              <IonButton onClick={() => openPage(tabPath('home'), 'none')}>
+              <IonButton onClick={() => openPage(tabPath('home'), 'none')}>Start a lesson</IonButton>
+              <IonButton fill="clear" onClick={() => openPage(tabPath('lookup'), 'none')}>
                 Look up a word
               </IonButton>
             </section>

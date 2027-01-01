@@ -8,13 +8,13 @@ web
 
 ## Users
 
-People learning Latvian (courses, school, exam preparation) who meet a word they don't know while studying and look it up on their Android phone. They read the meaning in a language they already know.
+People learning Latvian (courses, school, exam preparation), from their first words on. They learn on their Android phone, look up a word they meet while studying, and read the meaning in a language they already know.
 
 ## Product Purpose
 
-Latvio takes a Latvian word and returns its translation into the chosen language, its meaning in Latvian and an example sentence that uses the word.
+Latvio teaches Latvian in short lessons along a path, and takes any Latvian word and returns its translation into the chosen language, its meaning in Latvian and an example sentence that uses the word.
 
-Success today is a fast lookup: the learner gets the meaning and one example in seconds and goes back to what they were doing. Words can be kept in a dictionary on the device and practised there as flashcards, spaced out so that each comes back shortly before it would be forgotten.
+Success today is a fast lookup: the learner gets the meaning and one example in seconds and goes back to what they were doing. The words of a lesson, and any looked-up word the learner keeps, go into a dictionary on the device and are practised there as flashcards, spaced out so that each comes back shortly before it would be forgotten.
 
 ## Positioning
 
@@ -22,11 +22,13 @@ A Latvian-first lookup that answers with the word used in a sentence, preferring
 
 ## Operating Context
 
-- Three tabs: Home, Dictionary and Practice. The app opens on Home.
-- Home starts with the lookup: type a word, pick the target language, translate. Below it is the overview: words to practise today, words kept and known, days in a row, the last seven days and the recent words.
+- Four tabs: Home, Look up, Dictionary and Practice. The app opens on Home.
+- Home is a path of lessons in five parts, from greetings to first verbs. A lesson shows about six words, asks what each means and then how to say it in Latvian, and repeats what was answered wrong. Its words then go into the dictionary. Any lesson can be opened; the path marks the ones finished and the one to take now. Above the path: lessons finished, words kept, days in a row, and the words to practise today.
+- The lessons ship with the app, with translations into every target language, and need no connection.
+- Look up has the lookup: type a word, pick the target language, translate. Below it are the recent words.
 - A word opens on a page of its own inside the tab it was tapped in, so going back returns there.
 - Dictionary lists the kept words with how well each is known. It can be searched (with or without diacritics), filtered by stage and sorted; words are removed by swiping, with an undo.
-- Practice asks for up to 20 words at a time, Latvian first, translation first or mixed. The answers are Forgot, Knew it and Easy. Extra practice is possible when nothing is due and doesn't change the schedule.
+- Practice asks for up to 20 words at a time, Latvian first, translation first or mixed. The answers are Forgot, Knew it and Easy. Extra practice is possible when nothing is due and doesn't change the schedule. Its first page shows the answers of the last seven days.
 - The translation is shown as soon as it arrives; the Latvian description and the example follow.
 - Recent words (up to 50) and the words added to the dictionary stay on the device and are answered from there without a network call.
 - Every word of the Latvian description, and every similar word, can be tapped to look it up.
@@ -53,7 +55,8 @@ A Latvian-first lookup that answers with the word used in a sentence, preferring
 
 ## Evidence on Hand
 
-- A working app with unit tests for the lookup logic.
+- A working app with unit tests for the lookup, the practice and the lesson logic.
+- The course (15 lessons, 90 words) was written for the app. Its translations have not been checked by speakers of the target languages.
 - Descriptions come from Tēzaurs.lv (CC BY-SA 4.0) and need visible credit.
 - Example sentences come from Tatoeba (CC BY 2.0 FR) and Wiktionary (CC BY-SA 4.0); both need visible credit.
 - There are no users, testimonials, usage figures or press on record. Do not invent any.

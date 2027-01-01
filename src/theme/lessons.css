@@ -1,0 +1,344 @@
+/* The path of lessons on Home, and a lesson. */
+
+.learn {
+  /* Room for the fringe of the cloth. */
+  padding-top: calc(40px + var(--space-4));
+}
+
+.learn h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.intro h2 {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.intro p {
+  max-width: 44ch;
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.learn .figures {
+  margin-top: 0;
+}
+
+.intro + .figures {
+  margin-top: var(--space-5);
+}
+
+.figures dd small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.learn .today {
+  margin-top: var(--space-5);
+}
+
+/* The language of the translations, in the header of Home. */
+.toolbar-language {
+  --padding-start: var(--space-3);
+  --padding-end: var(--space-3);
+  --highlight-height: 0;
+  --border-width: 0;
+  width: auto;
+  max-width: 55%;
+  min-height: 48px;
+  color: var(--cloth-figure);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.toolbar-language::part(icon) {
+  color: inherit;
+  opacity: 1;
+}
+
+.toolbar-language.ion-focused {
+  outline-color: var(--cloth-figure);
+  outline-offset: -2px;
+}
+
+/* ---- path ---- */
+
+.path section {
+  margin-top: var(--space-6);
+}
+
+.path h2 small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.unit-count {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.path ol {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.path li {
+  position: relative;
+  /* Also `STOP_HEIGHT` in LessonPath.tsx. */
+  height: 92px;
+}
+
+/* A running stitch from the stop above, drawn around the middle of the row. */
+.thread {
+  position: absolute;
+  top: -46px;
+  left: 50%;
+  width: 1px;
+  height: 92px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.thread line {
+  stroke: var(--line);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 5 9;
+}
+
+.thread.is-walked line {
+  stroke: var(--gold-on-page);
+}
+
+/* The whole row can be tapped; the mark stands `--sway` off the middle. */
+.stop {
+  display: grid;
+  grid-template-columns: calc(50% + var(--sway) - 31px) 62px minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  font: 600 16px/1.3 var(--ion-font-family);
+  text-align: start;
+}
+
+.stop-mark {
+  position: relative;
+  z-index: 0;
+  grid-area: 1 / 2;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  color: var(--muted);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* A diamond, as in the belt: it mirrors on both axes. */
+.stop-mark::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 9px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--card);
+  transform: rotate(45deg);
+  transition: transform 0.2s var(--ease-out);
+}
+
+.stop.is-done .stop-mark {
+  color: var(--on-gold);
+}
+
+.stop.is-done .stop-mark::before {
+  border-color: var(--cloth-gold);
+  background: var(--cloth-gold);
+}
+
+.stop.is-next .stop-mark {
+  color: var(--on-accent);
+}
+
+.stop.is-next .stop-mark::before {
+  border-color: var(--accent);
+  background: var(--accent);
+  /* A second diamond around it, so that the colour isn't all that marks it. */
+  box-shadow:
+    0 0 0 4px var(--page),
+    0 0 0 6px var(--accent);
+}
+
+.stop:active .stop-mark::before {
+  transform: rotate(45deg) scale(0.92);
+}
+
+.stop-text {
+  grid-area: 1 / 3;
+  padding-inline-start: var(--space-3);
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+.stop.is-right .stop-text {
+  grid-area: 1 / 1;
+  padding-inline: 0 var(--space-3);
+  text-align: end;
+}
+
+.stop-text small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.stop.is-next .stop-text small {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .stop:hover .stop-text {
+    color: var(--accent);
+  }
+}
+
+/* ---- lesson ---- */
+
+.question {
+  margin-top: var(--space-3);
+  text-align: center;
+}
+
+.question h1 {
+  outline: 0;
+  font-size: clamp(28px, 9vw, 40px);
+  hyphens: auto;
+  overflow-wrap: anywhere;
+  animation: weave-in 0.35s var(--ease-out);
+}
+
+.choices {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Without the Listen button there is nothing between the word and the options. */
+.question h1 + .choices {
+  margin-top: var(--space-5);
+}
+
+.choice {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+  background: var(--card);
+  color: var(--ink);
+  font: 500 17px/1.3 var(--ion-font-family);
+  text-align: start;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+.choice:active:not([aria-disabled='true']) {
+  background: var(--disabled);
+}
+
+/* Answered: the other options step back. */
+.choice[aria-disabled='true']:not(.is-right, .is-wrong) {
+  color: var(--muted);
+}
+
+.choice.is-right {
+  border-color: var(--gold-on-page);
+  background: var(--marker);
+  font-weight: 700;
+}
+
+.choice.is-wrong {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.verdict {
+  margin: 0 0 var(--space-2);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Stays in the page while empty, so that a screen reader hears what is put into it. */
+.verdict:empty {
+  margin: 0;
+}
+
+.question ion-button.text-button {
+  margin-inline: 0;
+}
+
+.question .note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Four options and the button below them have to fit, so the cloth gives way. */
+@media (max-height: 700px) {
+  .home:has(.lesson) .cloth {
+    display: none;
+  }
+
+  .lesson {
+    padding-top: var(--space-4);
+  }
+}
+
+/* A phone on its side: two options next to each other. */
+@media (max-height: 500px) {
+  .choices {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 1024px) {
+  .learn {
+    max-width: 640px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .question h1 {
+    animation: none;
+  }
+
+  .stop-mark::before {
+    transition: none;
+  }
+}

@@ -37,6 +37,8 @@ type VocabularyState = {
   /** How many cards were answered on each day. */
   activity: Record<Day, number>
   direction: PracticeDirection
+  /** The day each lesson was first finished, by its id. */
+  lessons: Record<string, Day>
   setLanguage: (language: TargetLanguageCode) => void
   /** Puts a translated word on top of the recent ones. */
   remember: (result: LookupProgress) => void
@@ -53,6 +55,11 @@ type VocabularyState = {
   /** With `null` the answer counts as practice but doesn't change when the word is due. */
   recordAnswer: (key: string, answer: Grade | null, today: Day) => void
   setDirection: (direction: PracticeDirection) => void
+  /**
+   * Marks a lesson as finished, keeps its `words` as flashcards and counts its
+   * answers as practice. Words already in the dictionary stay as they are.
+   */
+  finishLesson: (id: string, words: LookupResult[], answerCount: number, today: Day) => void
 }
 
 type SavedWord = Pick<LookupResult, 'word' | 'language'>
@@ -172,6 +179,17 @@ function restoreActivity(saved: unknown): Record<Day, number> {
   return restoreRecord<number>(saved, (count, day) => isDay(day) && Number.isFinite(count))
 }
 
+function restoreLessons(saved: unknown): Record<string, Day> {
+  return restoreRecord<Day>(saved, (day) => isDay(day))
+}
+
+/** `activity` with `count` more answers today, and without the days too old to matter. */
+function countAnswers(activity: Record<Day, number>, today: Day, count: number): Record<Day, number> {
+  const oldest = addDays(today, -ACTIVITY_DAYS)
+  const recent = Object.entries(activity).filter(([day]) => day > oldest)
+  return { ...Object.fromEntries(recent), [today]: (activity[today] ?? 0) + count }
+}
+
 function isDirection(value: unknown): value is PracticeDirection {
   return value === 'latvian' || value === 'translation' || value === 'mixed'
 }
@@ -185,6 +203,7 @@ export const useVocabularyStore = create<VocabularyState>()(
       reviews: {},
       activity: {},
       direction: 'latvian',
+      lessons: {},
       setLanguage: (language) => set({ language }),
       remember: (progress) =>
         set((state) => {
@@ -251,29 +270,38 @@ export const useVocabularyStore = create<VocabularyState>()(
           }
         }),
       recordAnswer: (key, answer, today) =>
-        set(({ reviews, activity }) => {
-          const oldest = addDays(today, -ACTIVITY_DAYS)
-          const recent = Object.entries(activity).filter(([day]) => day > oldest)
+        set(({ reviews, activity }) => ({
+          reviews: answer ? { ...reviews, [key]: grade(reviews[key], answer, today) } : reviews,
+          activity: countAnswers(activity, today, 1),
+        })),
+      setDirection: (direction) => set({ direction }),
+      finishLesson: (id, words, answerCount, today) =>
+        set((state) => {
+          const added = words
+            .filter((word) => !findSaved(state.dictionary, word.word, word.language))
+            // The lesson's translation, with what a lookup of the word has found.
+            .map((word) => mergeLookups(findSaved(state.history, word.word, word.language), word))
           return {
-            reviews: answer
-              ? { ...reviews, [key]: grade(reviews[key], answer, today) }
-              : reviews,
-            activity: { ...Object.fromEntries(recent), [today]: (activity[today] ?? 0) + 1 },
+            // The first day stays: a lesson can be taken again.
+            lessons: { [id]: today, ...state.lessons },
+            // Newest first, and practice asks for the oldest first: the order of the lesson.
+            dictionary: [...added.reverse(), ...state.dictionary],
+            activity: countAnswers(state.activity, today, answerCount),
           }
         }),
-      setDirection: (direction) => set({ direction }),
     }),
     {
       name: 'latvio',
       version: 1,
       storage: createJSONStorage(() => safeStorage),
-      partialize: ({ language, history, dictionary, reviews, activity, direction }) => ({
+      partialize: ({ language, history, dictionary, reviews, activity, direction, lessons }) => ({
         language,
         history,
         dictionary,
         reviews,
         activity,
         direction,
+        lessons,
         descriptionFormat: DESCRIPTION_FORMAT,
       }),
       merge: (persisted, current) => {
@@ -287,6 +315,7 @@ export const useVocabularyStore = create<VocabularyState>()(
           reviews: restoreReviews(saved.reviews),
           activity: restoreActivity(saved.activity),
           direction: isDirection(saved.direction) ? saved.direction : current.direction,
+          lessons: restoreLessons(saved.lessons),
         }
       },
     },

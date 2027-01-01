@@ -8,7 +8,7 @@ const ACROSS = [0, 1, 2]
 const shortName = new Intl.DateTimeFormat('en', { weekday: 'narrow' })
 const longName = new Intl.DateTimeFormat('en', { weekday: 'long' })
 
-/** One row of stitches per card, or per several once a day has more than `ROWS`. */
+/** One row of stitches per answer, or per several once a day has more than `ROWS`. */
 function rowsFor(count: number, busiest: number): number {
   if (count === 0) return 0
   return Math.max(1, Math.round((count / Math.max(ROWS, busiest)) * ROWS))
@@ -16,7 +16,7 @@ function rowsFor(count: number, busiest: number): number {
 
 type WeekChartProps = { activity: Record<Day, number>; today: Day }
 
-/** The cards answered on each of the last seven days, as columns of stitches. */
+/** The answers given on each of the last seven days, as columns of stitches. */
 export function WeekChart({ activity, today }: WeekChartProps) {
   const days = lastWeek(today).map((day) => ({ day, count: activity[day] ?? 0 }))
   const busiest = Math.max(...days.map(({ count }) => count))
@@ -25,7 +25,7 @@ export function WeekChart({ activity, today }: WeekChartProps) {
   return (
     <section className="week" aria-labelledby="week-title">
       <h2 id="week-title">
-        Last 7 days <small>{countOf(total, 'card')}</small>
+        Last 7 days <small>{countOf(total, 'answer')}</small>
       </h2>
       <ol>
         {days.map(({ day, count }) => {
@@ -35,7 +35,7 @@ export function WeekChart({ activity, today }: WeekChartProps) {
           return (
             <li key={day} className={day === today ? 'is-today' : undefined}>
               <span className="visually-hidden">
-                {day === today ? 'Today' : longName.format(toDate(day))}: {countOf(count, 'card')}
+                {day === today ? 'Today' : longName.format(toDate(day))}: {countOf(count, 'answer')}
               </span>
               <span className="week-count" aria-hidden="true">
                 {count > 0 && count}
