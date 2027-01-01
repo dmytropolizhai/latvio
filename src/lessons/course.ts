@@ -31,7 +31,7 @@ export const COURSE: readonly Unit[] = [
         id: 'greetings',
         title: 'Hello and goodbye',
         words: [
-          { lv: 'sveiki', uk: 'привіт', ru: 'привет', en: 'hello', de: 'hallo', pl: 'cześć', lt: 'sveiki', et: 'tere', es: 'hola', fr: 'salut', it: 'ciao' },
+          { lv: 'sveiki', uk: 'вітаю', ru: 'здравствуйте', en: 'hello', de: 'hallo', pl: 'cześć', lt: 'sveiki', et: 'tere', es: 'hola', fr: 'salut', it: 'salve' },
           { lv: 'labdien', uk: 'добрий день', ru: 'добрый день', en: 'good afternoon', de: 'guten Tag', pl: 'dzień dobry', lt: 'laba diena', et: 'tere päevast', es: 'buenos días', fr: 'bonjour', it: 'buongiorno' },
           { lv: 'labvakar', uk: 'добрий вечір', ru: 'добрый вечер', en: 'good evening', de: 'guten Abend', pl: 'dobry wieczór', lt: 'labas vakaras', et: 'tere õhtust', es: 'buenas tardes', fr: 'bonsoir', it: 'buonasera' },
           { lv: 'uz redzēšanos', uk: 'до побачення', ru: 'до свидания', en: 'goodbye', de: 'auf Wiedersehen', pl: 'do widzenia', lt: 'iki pasimatymo', et: 'head aega', es: 'adiós', fr: 'au revoir', it: 'arrivederci' },
@@ -98,7 +98,7 @@ export const COURSE: readonly Unit[] = [
         words: [
           { lv: 'liels', uk: 'великий', ru: 'большой', en: 'big', de: 'groß', pl: 'duży', lt: 'didelis', et: 'suur', es: 'grande', fr: 'grand', it: 'grande' },
           { lv: 'mazs', uk: 'маленький', ru: 'маленький', en: 'small', de: 'klein', pl: 'mały', lt: 'mažas', et: 'väike', es: 'pequeño', fr: 'petit', it: 'piccolo' },
-          { lv: 'labs', uk: 'добрий', ru: 'хороший', en: 'good', de: 'gut', pl: 'dobry', lt: 'geras', et: 'hea', es: 'bueno', fr: 'bon', it: 'buono' },
+          { lv: 'labs', uk: 'хороший', ru: 'хороший', en: 'good', de: 'gut', pl: 'dobry', lt: 'geras', et: 'hea', es: 'bueno', fr: 'bon', it: 'buono' },
           { lv: 'slikts', uk: 'поганий', ru: 'плохой', en: 'bad', de: 'schlecht', pl: 'zły', lt: 'blogas', et: 'halb', es: 'malo', fr: 'mauvais', it: 'cattivo' },
           { lv: 'jauns', uk: 'новий', ru: 'новый', en: 'new', de: 'neu', pl: 'nowy', lt: 'naujas', et: 'uus', es: 'nuevo', fr: 'nouveau', it: 'nuovo' },
           { lv: 'vecs', uk: 'старий', ru: 'старый', en: 'old', de: 'alt', pl: 'stary', lt: 'senas', et: 'vana', es: 'viejo', fr: 'vieux', it: 'vecchio' },
@@ -178,7 +178,7 @@ export const COURSE: readonly Unit[] = [
         id: 'shop-and-cafe',
         title: 'Shop and café',
         words: [
-          { lv: 'es gribu', uk: 'я хочу', ru: 'я хочу', en: 'I want', de: 'ich möchte', pl: 'chcę', lt: 'aš noriu', et: 'ma tahan', es: 'quiero', fr: 'je veux', it: 'voglio' },
+          { lv: 'es gribu', uk: 'я хочу', ru: 'я хочу', en: 'I want', de: 'ich will', pl: 'chcę', lt: 'aš noriu', et: 'ma tahan', es: 'quiero', fr: 'je veux', it: 'voglio' },
           { lv: 'cik maksā', uk: 'скільки коштує', ru: 'сколько стоит', en: 'how much is it', de: 'was kostet das', pl: 'ile kosztuje', lt: 'kiek kainuoja', et: 'kui palju maksab', es: 'cuánto cuesta', fr: 'combien ça coûte', it: 'quanto costa' },
           { lv: 'rēķins', uk: 'рахунок', ru: 'счёт', en: 'bill', de: 'Rechnung', pl: 'rachunek', lt: 'sąskaita', et: 'arve', es: 'cuenta', fr: 'addition', it: 'conto' },
           { lv: 'garšīgi', uk: 'смачно', ru: 'вкусно', en: 'delicious', de: 'lecker', pl: 'smacznie', lt: 'skanu', et: 'maitsev', es: 'delicioso', fr: 'délicieux', it: 'delizioso' },
