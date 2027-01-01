@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LookupProgress, LookupResult } from '../lookup/types.ts'
+import type { Conjugation, LookupProgress, LookupResult } from '../lookup/types.ts'
 
 const stored = new Map<string, string>()
 
@@ -44,8 +44,10 @@ describe('dictionary', () => {
     store.getState().addToDictionary(loading)
     expect(store.getState().dictionary[0].description).toEqual({ status: 'failed' })
 
-    store.getState().remember(IET)
+    store.getState().complete(IET)
     expect(store.getState().dictionary).toEqual([IET])
+    // Arrived after the recent words were cleared.
+    expect(store.getState().history).toEqual([])
   })
 
   it('removes a word in one language only', async () => {
@@ -59,13 +61,200 @@ describe('dictionary', () => {
 })
 
 describe('words saved by an earlier version', () => {
-  it('keep their translation and get their description again', async () => {
+  it('keep their description until the full one is fetched', async () => {
     const description = { headword: 'iet', senses: [{ gloss: 'Virzīties.', label: null }] }
     const old = { ...IET, description: { status: 'found', description } }
     stored.set('latvio', JSON.stringify({ version: 1, state: { language: 'uk', history: [old] } }))
 
     const { history, dictionary } = (await openStore()).getState()
-    expect(history).toEqual([{ ...IET, description: { status: 'failed' } }])
+    expect(history).toEqual([
+      {
+        ...IET,
+        description: {
+          status: 'found',
+          description: {
+            ...description,
+            similar: [],
+            otherBases: [],
+            conjugation: null,
+            isPartial: true,
+          },
+        },
+      },
+    ])
     expect(dictionary).toEqual([])
   })
+
+  it('have a garbled translation repaired, however often it was encoded', async () => {
+    const garble = (text: string) => String.fromCharCode(...new TextEncoder().encode(text))
+    const dictionary = [{ ...IET, translation: garble(garble('йти')) }]
+    stored.set('latvio', JSON.stringify({ version: 1, state: { language: 'uk', dictionary } }))
+    expect((await openStore()).getState().dictionary[0].translation).toBe('йти')
+  })
+
+  it('are described anew when nothing was found then', async () => {
+    const old = { version: 1, state: { language: 'uk', history: [IET] } }
+    stored.set('latvio', JSON.stringify(old))
+    expect((await openStore()).getState().history[0].description.status).toBe('failed')
+  })
+
+  it('differ from those saved by this one, which stay as they are', async () => {
+    const store = await openStore()
+    store.getState().remember(IET)
+    expect((await openStore()).getState().history).toEqual([IET])
+  })
+})
+
+describe('practice', () => {
+  const key = 'uk:iet'
+
+  it('is kept when the app restarts and when a word leaves the dictionary', async () => {
+    const store = await openStore()
+    store.getState().addToDictionary(IET)
+    store.getState().recordAnswer(key, 'good', '2027-01-01')
+    store.getState().removeFromDictionary('iet', 'uk')
+
+    const reopened = (await openStore()).getState()
+    expect(reopened.reviews[key]).toEqual({ interval: 1, ease: 2.5, due: '2027-01-02' })
+    expect(reopened.activity).toEqual({ '2027-01-01': 1 })
+  })
+
+  it('is not reset when the word is looked up again', async () => {
+    const store = await openStore()
+    store.getState().addToDictionary(IET)
+    store.getState().recordAnswer(key, 'easy', '2027-01-01')
+    store.getState().remember(IET)
+    expect(store.getState().reviews[key].interval).toBe(4)
+  })
+
+  it('drops damaged reviews and days instead of failing to start', async () => {
+    stored.set(
+      'latvio',
+      JSON.stringify({
+        version: 1,
+        state: {
+          dictionary: [IET, null, { word: 'x' }],
+          reviews: { [key]: { interval: null, ease: 2.5, due: 'soon' }, 'uk:x': null },
+          activity: { yesterday: 3, '2027-01-01': 'many', '2027-01-02': 2 },
+          direction: 'sideways',
+          descriptionFormat: 2,
+        },
+      }),
+    )
+    const state = (await openStore()).getState()
+    expect(state.dictionary).toEqual([IET])
+    expect(state.reviews).toEqual({})
+    expect(state.activity).toEqual({ '2027-01-02': 2 })
+    expect(state.direction).toBe('latvian')
+  })
+})
+
+describe('what is known about a word', () => {
+  const failed: LookupResult = {
+    ...IET,
+    description: { status: 'failed' },
+    example: { status: 'failed' },
+  }
+
+  it('is not lost when a slower lookup of the same word fails', async () => {
+    const store = await openStore()
+    store.getState().remember(IET)
+    store.getState().addToDictionary(IET)
+    store.getState().remember(failed)
+    store.getState().complete(failed)
+    expect(store.getState().history).toEqual([IET])
+    expect(store.getState().dictionary).toEqual([IET])
+  })
+
+  it('is stored part by part', async () => {
+    const store = await openStore()
+    store.getState().remember({ ...IET, description: { status: 'loading' }, example: { status: 'loading' } })
+    store.getState().complete({ ...IET, example: { status: 'loading' } })
+    expect(store.getState().history).toEqual([{ ...IET, example: { status: 'failed' } }])
+  })
+
+  it('keeps a conjugation that a later, partial answer lacks', async () => {
+    const { mergeDescriptions } = await import('../lookup/types.ts')
+    const partial = (headword: string, conjugation: Conjugation | null) => ({
+      status: 'found' as const,
+      description: {
+        headword,
+        senses: [],
+        similar: [],
+        otherBases: [],
+        conjugation,
+        isPartial: true,
+      },
+    })
+    const conjugation = { infinitive: 'varēt' } as Conjugation
+    expect(mergeDescriptions(partial('varēt', conjugation), partial('vara', null))).toEqual(
+      partial('vara', conjugation),
+    )
+  })
+
+  it('keeps a description when a slower lookup finds none', async () => {
+    const store = await openStore()
+    const description = {
+      status: 'found' as const,
+      description: { headword: 'iet', senses: [], similar: [], otherBases: [], conjugation: null },
+    }
+    store.setState({ history: [{ ...IET, description }] })
+    store.getState().complete(IET)
+    expect(store.getState().history[0].description).toEqual(description)
+  })
+
+  it('is not lost when an old page adds the word', async () => {
+    const store = await openStore()
+    store.setState({ history: [IET] })
+    store.getState().addToDictionary(failed)
+    expect(store.getState().dictionary).toEqual([IET])
+  })
+
+  it('is taken from wherever there is more of it', async () => {
+    const store = await openStore()
+    const { findKnown } = await import('./vocabulary.ts')
+    store.setState({ history: [failed], dictionary: [IET] })
+    expect(findKnown(store.getState(), 'iet', 'uk')).toEqual(IET)
+
+    store.setState({ history: [] })
+    store.getState().restoreHistory([failed])
+    expect(store.getState().history).toEqual([IET])
+
+    store.setState({ dictionary: [] })
+    store.getState().restoreToDictionary(failed, 0)
+    expect(store.getState().dictionary).toEqual([IET])
+  })
+})
+
+describe('undo', () => {
+  const words = ['viens', 'divi', 'trīs'].map((word) => ({ ...IET, word }))
+
+  it('puts a removed word back in its place, once', async () => {
+    const store = await openStore()
+    store.setState({ dictionary: words })
+    store.getState().removeFromDictionary('divi', 'uk')
+    store.getState().restoreToDictionary(words[1], 1)
+    store.getState().restoreToDictionary(words[1], 1)
+    expect(store.getState().dictionary).toEqual(words)
+  })
+
+  it('puts cleared words back below newer ones', async () => {
+    const store = await openStore()
+    store.setState({ history: words })
+    const cleared = store.getState().clearHistory()
+    store.getState().remember(words[2])
+    store.getState().restoreHistory(cleared)
+    expect(store.getState().history.map((entry) => entry.word)).toEqual(['trīs', 'viens', 'divi'])
+  })
+})
+
+it('goes on when the device has no room left', async () => {
+  const store = await openStore()
+  const { useStorageFailure } = await import('./safeStorage.ts')
+  window.localStorage.setItem = () => {
+    throw new Error('QuotaExceededError')
+  }
+  store.getState().addToDictionary(IET)
+  expect(store.getState().dictionary).toEqual([IET])
+  expect(useStorageFailure.getState().hasFailed).toBe(true)
 })

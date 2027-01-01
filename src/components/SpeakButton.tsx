@@ -1,7 +1,14 @@
 import { IonButton } from '@ionic/react'
 import { useSpeech } from '../speech/useSpeech.ts'
+import { Icon } from './Icon.tsx'
 
-export function SpeakButton({ text }: { text: string }) {
+type SpeakButtonProps = {
+  text: string
+  /** What is read, for the button's accessible name. */
+  what: 'word' | 'sentence'
+}
+
+export function SpeakButton({ text, what }: SpeakButtonProps) {
   const { state, speak, stop } = useSpeech()
   const isSpeaking = state === 'speaking'
 
@@ -10,15 +17,10 @@ export function SpeakButton({ text }: { text: string }) {
       <IonButton
         className="text-button"
         fill="clear"
+        aria-label={isSpeaking ? 'Stop reading' : `Listen to the ${what}`}
         onClick={() => (isSpeaking ? stop() : void speak(text))}
       >
-        <svg slot="start" className="icon" viewBox="0 0 24 24" aria-hidden="true">
-          {isSpeaking ? (
-            <path d="M7 7h10v10H7z" />
-          ) : (
-            <path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" />
-          )}
-        </svg>
+        <Icon slot="start" name={isSpeaking ? 'stop' : 'play'} />
         {isSpeaking ? 'Stop' : 'Listen'}
       </IonButton>
       <div role="status">
@@ -28,7 +30,7 @@ export function SpeakButton({ text }: { text: string }) {
             output.
           </p>
         )}
-        {state === 'failed' && <p className="note">The sentence couldn't be read aloud.</p>}
+        {state === 'failed' && <p className="note">The {what} couldn't be read aloud.</p>}
       </div>
     </>
   )

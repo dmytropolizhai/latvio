@@ -3,12 +3,13 @@
 Type a Latvian word, get its translation into the language you picked, its
 meaning in Latvian, similar words and an example sentence that can be read
 aloud. Verbs come with their conjugation. Any word of the description can be
-tapped to translate it, and words can be kept in a dictionary on the device.
+tapped to translate it. Words can be kept in a dictionary on the device and
+practised as flashcards with spaced repetition.
 Android app; the same code also runs in a browser for development.
 
 ## Stack
 
-- React + Vite + TypeScript, Zustand for the saved language and recent words
+- React + Vite + TypeScript, Zustand for everything that is saved on the device
 - [Ionic](https://ionicframework.com) components in Material Design mode, with
   Latvio's own colours, type and layout on top (`src/theme`)
 - [Capacitor](https://capacitorjs.com) wraps the web build into the Android app
@@ -101,6 +102,17 @@ change to their markup would show up as "No Latvian description found". The page
 has no CORS headers: Android fetches it natively, and `pnpm dev` / `pnpm preview`
 proxy it through `/tezaurs/`.
 
+## How practice is scheduled
+
+A small version of SM-2 that counts in whole days (`src/practice/schedule.ts`).
+A word that was known comes back after 1 day, then 3, then about 2.5 times later
+each time, up to a year; Easy makes the steps longer. A forgotten word is asked
+again in the same session and starts over at 1 day, or 2 if it was easy then.
+Words that are still remembered after 21 days count as known.
+
+Removing a word from the dictionary keeps its review, so adding it again
+continues where it was.
+
 ## Layout
 
 ```
@@ -108,10 +120,13 @@ src/domain/languages.ts   target languages and their service codes
 src/lookup/               one client per service + lookupWord, which combines them
 src/update/               finds, downloads and installs new releases
 src/speech/               reads Latvian text aloud
-src/store/vocabulary.ts   selected language, recent words and dictionary (persisted)
+src/store/vocabulary.ts   language, recent words, dictionary, reviews and activity (persisted)
+src/practice/             when a word is due, the session under way, calendar days
+src/navigation/           paths of the tabs and words, Android's back button
 src/cloth/                the woven cloth: word -> pattern, and its animation
 src/theme/                colour, type and spacing tokens; styles of the screen
-src/pages, src/components the single screen
+src/pages                 Home, Dictionary, Practice and the page of one word
+src/components            what the pages are made of
 android/                  Capacitor's Android project
 ```
 

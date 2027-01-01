@@ -10,6 +10,8 @@ export default defineConfig({
       [TEZAURS_DEV_PATH]: {
         target: TEZAURS_SITE,
         changeOrigin: true,
+        // A redirect passed on to the browser would lead it out of the proxy.
+        followRedirects: true,
         rewrite: (path) => path.slice(TEZAURS_DEV_PATH.length - 1),
       },
     },

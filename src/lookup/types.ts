@@ -49,6 +49,8 @@ export type Description = {
   otherBases: string[]
   /** Only for verbs and their forms. */
   conjugation: Conjugation | null
+  /** True when some of this is missing and should be asked for again, if that is possible. */
+  isPartial?: boolean
 }
 
 export type DescriptionOutcome =
@@ -64,6 +66,47 @@ export type LookupResult = {
   translation: string
   description: DescriptionOutcome
   example: ExampleOutcome
+}
+
+/** Whether there is nothing left to ask the word services for. */
+export function isComplete({ description, example }: LookupResult): boolean {
+  return isDescriptionComplete(description) && example.status !== 'failed'
+}
+
+export function isDescriptionComplete(outcome: DescriptionOutcome): boolean {
+  if (outcome.status === 'found') return !outcome.description.isPartial
+  return outcome.status === 'none'
+}
+
+/** How much there is to lose: nothing, a part, or everything there is to know. */
+function worth(outcome: DescriptionOutcome | ExampleOutcome): number {
+  if (outcome.status === 'failed') return 0
+  return outcome.status === 'found' && 'description' in outcome && outcome.description.isPartial
+    ? 1
+    : 2
+}
+
+/** The better of two answers. Two partial ones may each lack what the other has. */
+export function mergeDescriptions(
+  saved: DescriptionOutcome,
+  next: DescriptionOutcome,
+): DescriptionOutcome {
+  if (saved.status !== 'found') return worth(saved) > worth(next) ? saved : next
+  // There was a description before, so it is the page that couldn't be read.
+  if (next.status !== 'found' || worth(saved) > worth(next)) return saved
+  if (!next.description.isPartial) return next
+  const conjugation = next.description.conjugation ?? saved.description.conjugation
+  return { ...next, description: { ...next.description, conjugation } }
+}
+
+/** `next`, except for the parts that `saved` knows better: a failure never replaces an answer. */
+export function mergeLookups(saved: LookupResult | undefined, next: LookupResult): LookupResult {
+  if (!saved) return next
+  return {
+    ...next,
+    description: mergeDescriptions(saved.description, next.description),
+    example: worth(saved.example) > worth(next.example) ? saved.example : next.example,
+  }
 }
 
 /** A lookup as shown on screen: the description and example can still be on their way. */

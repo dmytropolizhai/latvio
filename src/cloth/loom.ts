@@ -44,7 +44,7 @@ export function createLoom(
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   const darkMode = matchMedia('(prefers-color-scheme: dark)')
 
-  let palette = readPalette(host)
+  let palette: Palette = { cloth: '', figure: '', gold: '' }
   let word = ''
   let width = 0
   let cell = 0
@@ -222,6 +222,8 @@ export function createLoom(
     if (nextWidth === 0 || (nextWidth === width && neededHeight <= rows * cell)) return
 
     const isFirst = width === 0
+    // Not sooner: a page is built before it is put on screen, where the colours are defined.
+    if (isFirst) palette = readPalette(host)
     width = nextWidth
     figures = figuresAcross(width)
     columns = figures * FIGURE_SIZE + 1
@@ -250,6 +252,7 @@ export function createLoom(
   }
 
   function recolour() {
+    if (width === 0) return
     palette = readPalette(host)
     drawAll()
   }

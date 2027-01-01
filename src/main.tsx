@@ -14,6 +14,7 @@ import '@fontsource-variable/geologica/wght.css'
 /* Latvio's own colours, type and layout; must come after Ionic's. */
 import './theme/theme.css'
 import './theme/home.css'
+import './theme/learning.css'
 
 /* Material Design everywhere, so the browser preview matches Android. */
 setupIonicReact({ mode: 'md' })

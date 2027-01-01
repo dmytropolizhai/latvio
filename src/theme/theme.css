@@ -1,6 +1,7 @@
 /* Tokens, and the Ionic variables that follow from them. */
 :root {
   --page: #f7f5f6;
+  --card: #fffdfd;
   --ink: #2b1318;
   --muted: #6e555b;
   --line: #ddd2d5;
@@ -13,6 +14,9 @@
   --cloth: #9d2238;
   --cloth-figure: #fff3ef;
   --cloth-gold: #f0b545;
+  --gold-on-page: #9a6700; /* the bright gold is too pale without the cloth */
+  --on-gold: #2b1318;
+  --cloth-gold-on-ink: #f0b545;
   --marker: #fbe3b4;
 
   --space-1: 4px;
@@ -34,6 +38,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --page: #1f1417;
+    --card: #2a1c20;
     --ink: #f6e9eb;
     --muted: #bfa5ab;
     --line: #463237;
@@ -46,6 +51,8 @@
     --cloth: #861c30;
     --cloth-figure: #f2dcd8;
     --cloth-gold: #dfa43a;
+    --gold-on-page: #dfa43a;
+    --cloth-gold-on-ink: #7c4b00;
     --marker: #6b4a16;
   }
 }
@@ -63,6 +70,21 @@
   --ion-toolbar-background: var(--cloth);
   --ion-toolbar-color: var(--cloth-figure);
   --ion-item-background: transparent;
+  --ion-tab-bar-background: var(--page);
+  --ion-tab-bar-border-color: var(--line);
+  --ion-tab-bar-color: var(--muted);
+  --ion-tab-bar-color-selected: var(--accent);
+  --ion-color-danger: var(--danger);
+  --ion-color-danger-contrast: var(--on-accent);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .icon {
@@ -89,16 +111,58 @@ ion-button.text-button {
   --border-radius: var(--radius-small);
   --padding-start: var(--space-3);
   --padding-end: var(--space-3);
-  min-height: 44px;
+  min-height: 48px;
   margin-inline: calc(-1 * var(--space-3));
   font-size: 15px;
 }
 
+ion-tab-button {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+ion-tab-button ion-badge {
+  --background: var(--accent);
+  --color: var(--on-accent);
+  inset-inline-start: calc(50% + 6px);
+  top: 2px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  min-height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+ion-toast {
+  --background: var(--ink);
+  --color: var(--page);
+  --button-color: var(--cloth-gold-on-ink);
+  --border-radius: var(--radius-small);
+  --box-shadow: 0 8px 24px rgb(43 19 24 / 0.16);
+  font-size: 15px;
+}
+
+/* As specific as Ionic's own rule for buttons in toolbars. */
+ion-header ion-toolbar ion-buttons ion-button.button.in-buttons {
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  font-size: 16px;
+}
+
 ion-popover.select-popover {
+  --background: var(--card);
+  --ion-background-color: var(--card);
   --box-shadow: 0 8px 24px rgb(43 19 24 / 0.16);
 }
 
 ion-popover.select-popover::part(content) {
+  border: 1px solid var(--line);
   border-radius: var(--radius-large);
 }
 
@@ -120,7 +184,20 @@ ion-select-popover .item-radio-checked::after {
   transform: rotate(45deg);
 }
 
-:focus-visible {
+:focus-visible,
+/* Ionic keeps the real focus inside its components and marks them for the keyboard. */
+:is(ion-button, ion-segment-button, ion-select).ion-focused {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+ion-segment-button.ion-focused {
+  outline-offset: -2px;
+}
+
+ion-toast::part(button) {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
 }

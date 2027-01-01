@@ -22,7 +22,7 @@ ion-title {
 .column {
   max-width: 640px;
   margin-inline: auto;
-  padding: 0 var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom));
+  padding: 0 var(--space-5) var(--space-5);
 }
 
 /* ---- cloth ---- */
@@ -37,7 +37,7 @@ ion-title {
   /* Everything the form and the hint leave free. */
   height: max(
     calc(var(--stitch) * 24),
-    calc(100% - 288px - var(--update-card, 0px) - env(safe-area-inset-bottom))
+    calc(100% - 288px - var(--update-card, 0px))
   );
 }
 
@@ -97,15 +97,16 @@ ion-title {
 /* ---- search ---- */
 
 .search {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-4) var(--space-3);
   padding-top: calc(40px + var(--space-3));
 }
 
 .word-field {
   position: relative;
-  grid-column: 1 / -1;
+  flex: 1 1 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
   border-bottom: 2px solid var(--ink);
@@ -139,8 +140,8 @@ ion-title {
 .clear-word {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   margin-right: calc(-1 * var(--space-3));
   border-radius: var(--radius-small);
   background: none;
@@ -152,12 +153,17 @@ ion-title {
   --padding-end: 0;
   --highlight-height: 0;
   --border-width: 0;
+  flex: 1 1 0;
+  /* Room for the longest name, or the button moves to a line of its own. */
+  min-width: min-content;
   min-height: 56px;
   font-size: 17px;
   font-weight: 600;
 }
 
 .language::part(label) {
+  /* Ionic's own place, a little higher: large text would run into the name. */
+  transform: translateY(25%) scale(0.75);
   color: var(--muted);
   font-weight: 400;
 }
@@ -168,7 +174,9 @@ ion-title {
 }
 
 .translate {
-  height: 56px;
+  flex: 1 1 0;
+  min-width: max-content;
+  height: auto;
   min-height: 56px;
   font-size: 17px;
 }
@@ -180,6 +188,10 @@ ion-title {
 
 .translate.button-disabled {
   opacity: 1;
+}
+
+.hint p {
+  margin: 0;
 }
 
 .hint {
@@ -208,6 +220,7 @@ ion-title {
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
+  hyphens: auto;
   overflow-wrap: anywhere;
   animation: weave-in 0.35s var(--ease-out);
 }
@@ -221,8 +234,22 @@ ion-title {
   }
 }
 
-.result > .text-button {
+.word-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
   margin-top: var(--space-2);
+}
+
+/* A message about the voice goes below both buttons. */
+.word-actions > [role='status'] {
+  flex-basis: 100%;
+}
+
+.word-actions .note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .text-button .icon {
@@ -304,7 +331,7 @@ ion-title {
 
 /* Tall enough to tap: these stand alone, unlike the words of a sentence. */
 .word-links .word-link {
-  min-height: 40px;
+  min-height: 48px;
   font-weight: 600;
 }
 
@@ -350,8 +377,9 @@ ion-segment-button {
   --indicator-color: var(--accent);
   --padding-start: var(--space-1);
   --padding-end: var(--space-1);
-  min-width: 0;
-  min-height: 44px;
+  flex: 1 0 auto;
+  min-width: auto;
+  min-height: 48px;
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0;
@@ -398,6 +426,7 @@ ion-segment-button {
 
 .conjugation td {
   font-weight: 600;
+  hyphens: auto;
   overflow-wrap: anywhere;
 }
 
@@ -413,23 +442,20 @@ ion-segment-button {
   margin: 0;
 }
 
-/* ---- recent words and dictionary ---- */
+/* ---- lists of saved words ---- */
 
-.word-lists {
-  padding-top: var(--space-6);
-}
-
-.word-lists ul {
+.word-list {
   margin: 0;
   padding: 0;
+  background: none;
   list-style: none;
 }
 
-.word-lists li + li {
+.word-list > * + * {
   border-top: 1px solid var(--line);
 }
 
-.word-lists li button {
+.word-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: var(--space-3);
@@ -441,28 +467,83 @@ ion-segment-button {
   color: var(--muted);
   font: 400 16px/1.4 var(--ion-font-family);
   text-align: start;
+  hyphens: auto;
   overflow-wrap: anywhere;
 }
 
-.word-lists .word {
+.word-row .word {
   color: var(--ink);
   font-weight: 600;
 }
 
-.word-language {
+.word-end {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: flex-end;
   min-width: 24px;
   font-size: 13px;
-  text-align: end;
 }
 
 @media (hover: hover) {
   .clear-word:hover,
-  .word-lists li button:hover .word {
+  .word-row:hover .word {
     color: var(--accent);
   }
 }
 
 /* ---- wide windows ---- */
+
+/* The cloth takes what the text and the button leave free. */
+@media (min-height: 701px) {
+  .home:has(> .cloth-medium) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .home > .cloth-medium {
+    flex: 1 1 0;
+    height: auto;
+    min-height: calc(var(--stitch) * 24);
+    max-height: 36%;
+  }
+
+  .home > .cloth-medium + .column {
+    width: 100%;
+  }
+}
+
+@media (max-height: 700px) {
+  .cloth-medium {
+    height: calc(var(--stitch) * 24);
+  }
+}
+
+/* A phone on its side: one line of edge and fringe, so the form fits below it. */
+@media (max-height: 500px) {
+  .cloth-tall,
+  .cloth-medium,
+  .cloth-line {
+    height: calc(var(--stitch) * 7);
+  }
+
+  .search {
+    gap: var(--space-2) var(--space-3);
+    padding-top: 40px;
+  }
+
+  .search .word-field {
+    flex: 2 1 200px;
+  }
+}
+
+@media (max-width: 359px) {
+  ion-segment-button {
+    --padding-start: 0;
+    --padding-end: 0;
+    font-size: 13px;
+  }
+}
 
 @media (min-width: 1024px) {
   .column {
@@ -474,6 +555,7 @@ ion-segment-button {
   }
 
   .search {
+    display: grid;
     grid-template-columns: minmax(0, 1fr) 200px 184px;
     gap: var(--space-5);
     align-items: end;
@@ -483,11 +565,10 @@ ion-segment-button {
     grid-column: auto;
   }
 
-  /* The word lists line up with the language and button above them. */
-  .answers:has(.result, .failure) {
+  .overview {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 408px;
-    gap: var(--space-5);
+    gap: var(--space-7);
   }
 }
 

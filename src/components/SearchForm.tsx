@@ -1,6 +1,8 @@
 import { IonButton } from '@ionic/react'
 import { useRef } from 'react'
 import type { TargetLanguageCode } from '../domain/languages.ts'
+import { normalizeWord } from '../lookup/text.ts'
+import { Icon } from './Icon.tsx'
 import { LanguageSelect } from './LanguageSelect.tsx'
 
 type SearchFormProps = {
@@ -9,7 +11,8 @@ type SearchFormProps = {
   isTranslating: boolean
   onQueryChange: (query: string) => void
   onLanguageChange: (language: TargetLanguageCode) => void
-  onSubmit: () => void
+  /** Called with the word as `normalizeWord` leaves it, never empty. */
+  onSubmit: (word: string) => void
 }
 
 export function SearchForm({
@@ -21,12 +24,13 @@ export function SearchForm({
   onSubmit,
 }: SearchFormProps) {
   const input = useRef<HTMLInputElement>(null)
-  const canSubmit = query.trim() !== '' && !isTranslating
+  const word = normalizeWord(query)
+  const canSubmit = word !== '' && !isTranslating
 
   function submit() {
     if (!canSubmit) return
     input.current?.blur()
-    onSubmit()
+    onSubmit(word)
   }
 
   return (
@@ -63,9 +67,7 @@ export function SearchForm({
               input.current?.focus()
             }}
           >
-            <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
+            <Icon name="close" />
           </button>
         )}
       </div>

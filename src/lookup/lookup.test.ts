@@ -9,6 +9,7 @@ import {
   normalizeWord,
   splitAtWord,
   splitWords,
+  withoutDiacritics,
 } from './text.ts'
 import { pickUsage } from './wiktionary.ts'
 
@@ -16,6 +17,10 @@ describe('normalizeWord', () => {
   it('lowercases and trims, keeping Latvian diacritics', () => {
     expect(normalizeWord('  Māja ')).toBe('māja')
     expect(normalizeWord('ĶIRSIS')).toBe('ķirsis')
+  })
+
+  it('treats a letter and its separate diacritic as one letter', () => {
+    expect(normalizeWord('ma\u0304ja')).toBe('māja')
   })
 
   it('drops punctuation and search operators', () => {
@@ -58,6 +63,16 @@ describe('splitWords', () => {
     ])
     expect(parts.map((part) => part.text).join('')).toBe('Iet (1), šļūcot u. tml.')
   })
+
+  it('keeps words with a hyphen whole', () => {
+    const words = splitWords('Sūtīt e-pastu, t-krekls - Rīga-Valka.').filter((part) => part.isWord)
+    expect(words.map((part) => part.text)).toEqual(['Sūtīt', 'e-pastu', 't-krekls', 'Rīga-Valka'])
+  })
+})
+
+it('compares letters that Unicode does not take apart', () => {
+  expect(withoutDiacritics('Łóżko')).toBe('lozko')
+  expect(withoutDiacritics('Straße, œuf')).toBe('strasse, oeuf')
 })
 
 describe('html helpers', () => {
@@ -65,6 +80,10 @@ describe('html helpers', () => {
     expect(decodeEntities('it&#39;s &amp; &quot;ok&quot; &#x41; &unknown;')).toBe(
       'it\'s & "ok" A &unknown;',
     )
+  })
+
+  it('decodes the dash of a missing verb form', () => {
+    expect(decodeEntities('&mdash;')).toBe('—')
   })
 
   it('strips tags', () => {
@@ -261,7 +280,10 @@ describe('parsePage', () => {
         { word: 'rakt', path: 'rakt:1' },
         { word: 'roka', path: 'roka:1' },
       ],
-      suggestions: ['Maja'],
+      suggestions: [
+        { word: 'Maja', path: 'Maja:1' },
+        { word: 'Maja', path: 'Maja:2' },
+      ],
     })
   })
 

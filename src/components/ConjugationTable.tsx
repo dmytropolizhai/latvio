@@ -84,6 +84,7 @@ export function ConjugationTable({ conjugation, word }: ConjugationTableProps) {
         </p>
       )}
       <IonSegment
+        scrollable
         value={tab}
         aria-label="Tense"
         onIonChange={(event) => {
