@@ -234,7 +234,13 @@ export const useVocabularyStore = create<VocabularyState>()(
         set((state) =>
           findSaved(state.dictionary, result.word, result.language)
             ? state
-            : { dictionary: [settle(result), ...state.dictionary] },
+            : {
+                // The page may be older than what another one has fetched since.
+                dictionary: [
+                  mergeLookups(findKnown(state, result.word, result.language), settle(result)),
+                  ...state.dictionary,
+                ],
+              },
         ),
       removeFromDictionary: (word, language) =>
         set((state) => ({

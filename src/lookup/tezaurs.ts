@@ -137,6 +137,20 @@ async function fetchEntry(path: string, signal: AbortSignal): Promise<TezaursPag
 }
 
 /**
+ * The first word, then verbs before others, as only they have a conjugation:
+ * "varu" is listed under "vara" (twice), "vare" and only then "varēt".
+ */
+function pickRelated(words: BaseWord[]): BaseWord[] {
+  const [first, ...rest] = words.filter(
+    ({ word }, index) => words.findIndex((other) => other.word === word) === index,
+  )
+  if (!first) return []
+  const isVerb = ({ word }: BaseWord) => /t(ies)?$/.test(word)
+  const verbsFirst = [...rest.filter(isVerb), ...rest.filter((word) => !isVerb(word))]
+  return [first, ...verbsFirst].slice(0, MAX_RELATED_PAGES)
+}
+
+/**
  * The Latvian meanings of a word, or of its base word if it is an inflected
  * form. "gāju" is both a noun of its own and a form of "iet", so the base words
  * are also asked for a conjugation the word's own entry doesn't have.
@@ -153,7 +167,7 @@ export async function findDescription(
   const capitalized = own.suggestions.filter((suggestion) => isSameWord(suggestion.word, word))
   const others = own.entry || own.bases.length > 0 ? own.bases : capitalized
   const isOwnComplete = own.entry !== null && own.conjugation !== null
-  const related = isOwnComplete ? [] : others.slice(0, MAX_RELATED_PAGES)
+  const related = isOwnComplete ? [] : pickRelated(others)
   const answers = await Promise.allSettled(related.map(({ path }) => fetchEntry(path, signal)))
   signal.throwIfAborted()
 

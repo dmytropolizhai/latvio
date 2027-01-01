@@ -166,6 +166,13 @@ describe('what is known about a word', () => {
     expect(store.getState().history).toEqual([{ ...IET, example: { status: 'failed' } }])
   })
 
+  it('is not lost when an old page adds the word', async () => {
+    const store = await openStore()
+    store.setState({ history: [IET] })
+    store.getState().addToDictionary(failed)
+    expect(store.getState().dictionary).toEqual([IET])
+  })
+
   it('is taken from wherever there is more of it', async () => {
     const store = await openStore()
     const { findKnown } = await import('./vocabulary.ts')

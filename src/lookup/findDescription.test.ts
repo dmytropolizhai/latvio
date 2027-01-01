@@ -63,6 +63,22 @@ describe('findDescription', () => {
     expect(description?.headword).toBe('viņš')
   })
 
+  it('asks for the verb even when other base words come first', async () => {
+    const base = (path: string, word: string) =>
+      `<span>forma šķirklī </span><a href="/${path}">${word}</a>`
+    pages.set(
+      'varu',
+      `<div id="similarWords">${base('vara:1', 'vara<sub>1</sub>')}${base('vara:2', 'vara<sub>2</sub>')}` +
+        `${base('vare:1', 'vare')}${base('varēt:1', 'varēt')}</div><a href="/_search/x">`,
+    )
+    pages.set('vara:1', entry('vara', 'Spēks.'))
+    pages.set('varēt:1', new LookupError('network', 'timeout'))
+    const { description } = await findDescription('varu', signal)
+    expect(description?.headword).toBe('vara')
+    // Only a page that was asked for can be missing.
+    expect(description?.isPartial).toBe(true)
+  })
+
   it("keeps the word's own description when a base word can't be loaded", async () => {
     pages.set('gāju', entry('gāju', 'Gājputnu.') + nearby('forma šķirklī', 'iet:1', 'iet'))
     pages.set('iet:1', new LookupError('network', 'timeout'))
