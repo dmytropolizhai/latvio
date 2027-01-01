@@ -69,6 +69,8 @@ export function useLookup() {
       )
     } catch (error) {
       if (controller.signal.aborted) return
+      // The other parts are of no use without a translation.
+      controller.abort()
       const kind = error instanceof LookupError ? error.kind : 'service'
       setState({ status: 'error', word, kind })
     } finally {

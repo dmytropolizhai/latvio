@@ -4,7 +4,6 @@ import {
   IonPage,
   IonTitle,
   IonToolbar,
-  useIonRouter,
   useIonViewDidLeave,
 } from '@ionic/react'
 import { useRef, useState } from 'react'
@@ -17,6 +16,7 @@ import { WeekChart } from '../components/WeekChart.tsx'
 import type { TargetLanguageCode } from '../domain/languages.ts'
 import { normalizeWord } from '../lookup/text.ts'
 import { tabPath, wordPath } from '../navigation/paths.ts'
+import { useOpenPage } from '../navigation/useOpenPage.ts'
 import { useDeck } from '../practice/deck.ts'
 import { streakOf } from '../practice/schedule.ts'
 import { useSession } from '../practice/session.ts'
@@ -33,7 +33,7 @@ export function HomePage() {
   const session = useSession((state) => state.session)
   const startSession = useSession((state) => state.start)
   const deck = useDeck()
-  const router = useIonRouter()
+  const openPage = useOpenPage()
 
   const [query, setQuery] = useState('')
   const wasSubmitted = useRef(false)
@@ -44,12 +44,12 @@ export function HomePage() {
   })
 
   function open(word: string, wordLanguage: TargetLanguageCode) {
-    router.push(wordPath('home', wordLanguage, word))
+    openPage(wordPath('home', wordLanguage, word))
   }
 
   function practice() {
     if (!isUnderWay) startSession(deck.due)
-    router.push(tabPath('practice'), 'none')
+    openPage(tabPath('practice'), 'none')
   }
 
   // Words that are due come before extra practice, which doesn't count for them.

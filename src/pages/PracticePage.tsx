@@ -18,6 +18,7 @@ import { PracticeStart } from '../components/PracticeStart.tsx'
 import { SessionSummary } from '../components/SessionSummary.tsx'
 import { tabPath, wordPath } from '../navigation/paths.ts'
 import { PRIORITY, useBackButton } from '../navigation/useBackButton.ts'
+import { useOpenPage } from '../navigation/useOpenPage.ts'
 import { useDeck } from '../practice/deck.ts'
 import { shuffle, useSession } from '../practice/session.ts'
 import { keyOf, useVocabularyStore } from '../store/vocabulary.ts'
@@ -29,6 +30,7 @@ export function PracticePage() {
   const { session, start, reveal, answer, drop, end } = useSession()
   const deck = useDeck()
   const router = useIonRouter()
+  const openPage = useOpenPage()
   const content = useRef<HTMLIonContentElement>(null)
 
   useBackButton(
@@ -84,7 +86,7 @@ export function PracticePage() {
                 deck={deck}
                 onStart={() => start(deck.due)}
                 onExtra={() => start(shuffle(dictionary), { isExtra: true })}
-                onLookUp={() => router.push(tabPath('home'), 'none')}
+                onLookUp={() => openPage(tabPath('home'), 'none')}
               />
             )}
 
@@ -123,7 +125,7 @@ export function PracticePage() {
                 dueCount={deck.due.length}
                 onMore={() => start(deck.due)}
                 onDone={end}
-                onSelect={(word) => router.push(wordPath('practice', word.language, word.word))}
+                onSelect={(word) => openPage(wordPath('practice', word.language, word.word))}
               />
             )}
           </div>

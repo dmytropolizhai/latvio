@@ -22,6 +22,7 @@ import { normalizeWord } from '../lookup/text.ts'
 import type { LookupErrorKind, LookupProgress } from '../lookup/types.ts'
 import { useLookup } from '../lookup/useLookup.ts'
 import { tabPath, wordFromParam, wordPath, type TabName } from '../navigation/paths.ts'
+import { useOpenPage } from '../navigation/useOpenPage.ts'
 import { findSaved, useVocabularyStore } from '../store/vocabulary.ts'
 
 const ERROR_MESSAGES = {
@@ -39,6 +40,7 @@ export function WordPage({ tab }: { tab: TabName }) {
   const addToDictionary = useVocabularyStore((store) => store.addToDictionary)
   const removeFromDictionary = useVocabularyStore((store) => store.removeFromDictionary)
   const router = useIonRouter()
+  const openPage = useOpenPage()
 
   const word = wordFromParam(params.word)
   const language = isTargetLanguageCode(params.language) ? params.language : preferredLanguage
@@ -76,8 +78,8 @@ export function WordPage({ tab }: { tab: TabName }) {
       (state.result.description.status === 'loading' || state.result.example.status === 'loading'))
 
   function open(next: string, nextIn: TargetLanguageCode) {
-    if (next !== word) router.push(wordPath(tab, nextIn, next))
-    else if (nextIn !== language) router.push(wordPath(tab, nextIn, word), 'none', 'replace')
+    if (next !== word) openPage(wordPath(tab, nextIn, next))
+    else if (nextIn !== language) openPage(wordPath(tab, nextIn, word), 'none', 'replace')
     else void lookup(word, language)
   }
 

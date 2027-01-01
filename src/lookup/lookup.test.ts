@@ -62,6 +62,11 @@ describe('splitWords', () => {
     ])
     expect(parts.map((part) => part.text).join('')).toBe('Iet (1), šļūcot u. tml.')
   })
+
+  it('keeps words with a hyphen whole', () => {
+    const words = splitWords('Sūtīt e-pastu, t-krekls - Rīga-Valka.').filter((part) => part.isWord)
+    expect(words.map((part) => part.text)).toEqual(['Sūtīt', 'e-pastu', 't-krekls', 'Rīga-Valka'])
+  })
 })
 
 describe('html helpers', () => {

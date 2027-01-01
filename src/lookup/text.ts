@@ -107,10 +107,10 @@ export function splitAtWord(text: string, word: string | null): HighlightedText 
 
 export type TextPart = { text: string; isWord: boolean }
 
-/** Cuts a text into words and what stands between them; single letters don't count as words. */
+/** Cuts a text into words and what stands between them. A single letter is no word, "e-pasts" is. */
 export function splitWords(text: string): TextPart[] {
   return text
-    .split(/([\p{L}\p{M}]{2,}(?:-[\p{L}\p{M}]+)*)/u)
+    .split(/((?:[\p{L}\p{M}]+-)+[\p{L}\p{M}]+|[\p{L}\p{M}]{2,})/u)
     .map((part, index) => ({ text: part, isWord: index % 2 === 1 }))
     .filter((part) => part.text !== '')
 }

@@ -15,7 +15,6 @@ import {
   IonSegmentButton,
   IonTitle,
   IonToolbar,
-  useIonRouter,
 } from '@ionic/react'
 import { useMemo, useState } from 'react'
 import { hasSeveralLanguages, viewDictionary, type DictionaryView } from '../components/dictionaryView.ts'
@@ -26,6 +25,7 @@ import { countOf, STAGE_NAMES } from '../components/wording.ts'
 import { WordRow } from '../components/WordRow.tsx'
 import type { LookupResult } from '../lookup/types.ts'
 import { tabPath, wordPath } from '../navigation/paths.ts'
+import { useOpenPage } from '../navigation/useOpenPage.ts'
 import { useDeck } from '../practice/deck.ts'
 import { keyOf, useVocabularyStore } from '../store/vocabulary.ts'
 
@@ -39,7 +39,7 @@ export function DictionaryPage() {
   const removeFromDictionary = useVocabularyStore((store) => store.removeFromDictionary)
   const restoreToDictionary = useVocabularyStore((store) => store.restoreToDictionary)
   const { stages } = useDeck()
-  const router = useIonRouter()
+  const openPage = useOpenPage()
 
   const [view, setView] = useState<DictionaryView>({ search: '', stage: 'all', order: 'newest' })
   const [shown, setShown] = useState(PAGE_SIZE)
@@ -80,7 +80,7 @@ export function DictionaryPage() {
                 Look up a word and tap “Add to dictionary”. It stays on this phone and comes back
                 as a flashcard.
               </p>
-              <IonButton onClick={() => router.push(tabPath('home'), 'none')}>
+              <IonButton onClick={() => openPage(tabPath('home'), 'none')}>
                 Look up a word
               </IonButton>
             </section>
@@ -186,7 +186,7 @@ export function DictionaryPage() {
                       <WordRow
                         entry={entry}
                         onSelect={() =>
-                          router.push(wordPath('dictionary', entry.language, entry.word))
+                          openPage(wordPath('dictionary', entry.language, entry.word))
                         }
                       >
                         {isLanguageShown && entry.language.toUpperCase()}
