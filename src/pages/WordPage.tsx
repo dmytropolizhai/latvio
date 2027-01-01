@@ -9,6 +9,7 @@ import {
   IonToolbar,
   useIonRouter,
   useIonViewDidLeave,
+  useIonViewWillEnter,
 } from '@ionic/react'
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
@@ -54,8 +55,18 @@ export function WordPage({ tab }: { tab: TabName }) {
     setNextLanguage(null)
   }, [word])
 
-  const { state, lookup, cancel } = useLookup()
+  const { state, lookup, isRunning } = useLookup()
   useEffect(() => void lookup(word, language), [lookup, word, language])
+
+  // Ionic can show this page again for a word that is opened anew, or after a visit to another tab.
+  useIonViewWillEnter(() => {
+    const isOpenedAnew = router.routeInfo.routeDirection === 'forward'
+    if (isOpenedAnew) {
+      setQuery(word)
+      setNextLanguage(null)
+    }
+    if (!isRunning() && (isOpenedAnew || state.status === 'error')) void lookup(word, language)
+  }, [router.routeInfo, word, language, state.status])
 
   const isBusy =
     state.status === 'loading' ||
@@ -64,11 +75,8 @@ export function WordPage({ tab }: { tab: TabName }) {
 
   function open(next: string, nextIn: TargetLanguageCode) {
     if (next !== word) router.push(wordPath(tab, nextIn, next))
-    else if (nextIn !== language) {
-      // Nobody will see this answer. Once translated, the word is kept and gets its other parts.
-      if (state.status === 'loading') cancel()
-      router.push(wordPath(tab, nextIn, word), 'none', 'replace')
-    } else void lookup(word, language)
+    else if (nextIn !== language) router.push(wordPath(tab, nextIn, word), 'none', 'replace')
+    else void lookup(word, language)
   }
 
   function changeLanguage(next: TargetLanguageCode) {

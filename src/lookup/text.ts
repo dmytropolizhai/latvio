@@ -26,6 +26,11 @@ export function normalizeWord(input: string): string {
     .toLocaleLowerCase('lv')
 }
 
+/** Whether two words differ at most in upper and lower case. */
+export function isSameWord(a: string, b: string): boolean {
+  return a.toLocaleLowerCase('lv') === b.toLocaleLowerCase('lv')
+}
+
 /** For comparing: "Grāmata" and "gramata" come out the same. */
 export function withoutDiacritics(word: string): string {
   return word.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()

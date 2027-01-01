@@ -84,6 +84,19 @@ describe('words saved by an earlier version', () => {
     ])
     expect(dictionary).toEqual([])
   })
+
+  it('are described anew when the answer was only suggested', async () => {
+    const withSuggestions = (word: string, suggestions: string[]) => ({
+      ...IET,
+      word,
+      description: { status: 'none', suggestions },
+    })
+    const history = [withSuggestions('rīga', ['Rīga']), withSuggestions('gramata', ['grāmata'])]
+    stored.set('latvio', JSON.stringify({ version: 1, state: { language: 'uk', history } }))
+
+    const restored = (await openStore()).getState().history
+    expect(restored.map((entry) => entry.description.status)).toEqual(['failed', 'none'])
+  })
 })
 
 describe('practice', () => {

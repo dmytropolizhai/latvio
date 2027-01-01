@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { getPage } from './http.ts'
 import { parseConjugation } from './conjugation.ts'
-import { htmlToText, withoutDiacritics } from './text.ts'
+import { htmlToText, isSameWord, withoutDiacritics } from './text.ts'
 import { TEZAURS_DEV_PATH, TEZAURS_SITE } from './tezaursSite.ts'
 import { LookupError, type Conjugation, type Description, type Sense } from './types.ts'
 
@@ -22,7 +22,8 @@ const TOP_LEVEL_SENSE = /^<div class="dict_Sense" id="s\d+"/
 /** Entries offered next to the queried word, each with the reason it is offered. */
 const NEARBY_BOX = /id="similarWords">(.*?)<a href="\/_search\//s
 const NEARBY = /<span[^>]*>([^<]*)<\/span><a href="\/([^"/]+)"[^>]*>(.*?)<\/a>/gs
-const INFLECTED_FORM = 'forma šķirklī'
+/** "gāju" is a form of "iet"; "viņa" and "šī" are listed under "viņš" and "šis". */
+const BASE_REASONS = ['forma šķirklī', 'pamatleksēma šķirklī']
 
 const RELATION =
   /<div class="wn-relation-heading">([^<]*)(.*?)(?=<div class="wn-relation-heading">|<\/details>|$)/gs
@@ -40,7 +41,7 @@ export type BaseWord = { word: string; path: string }
 export type TezaursPage = {
   entry: { headword: string; senses: Sense[]; similar: string[] } | null
   conjugation: Conjugation | null
-  /** The words the queried one is an inflected form of. */
+  /** The words the queried one is a form of. */
   bases: BaseWord[]
   /** Existing words spelled like the queried one. */
   suggestions: BaseWord[]
@@ -98,7 +99,7 @@ export function parsePage(html: string): TezaursPage {
     (NEARBY_BOX.exec(html)?.[1] ?? '').matchAll(NEARBY),
     ([, reason, path, word]) => ({ reason: reason.trim(), path, word: toText(word) }),
   )
-  const isForm = (reason: string) => reason === INFLECTED_FORM
+  const isForm = (reason: string) => BASE_REASONS.includes(reason)
 
   return {
     entry:
@@ -133,10 +134,6 @@ async function fetchEntry(path: string, signal: AbortSignal): Promise<TezaursPag
   const html = await getPage(new URL(base + path), signal)
   if (html?.includes(NOT_READY)) throw new LookupError('service', 'Tēzaurs is starting up')
   return html === null ? null : parsePage(html)
-}
-
-function isSameWord(a: string, b: string): boolean {
-  return a.toLocaleLowerCase('lv') === b.toLocaleLowerCase('lv')
 }
 
 /**

@@ -5,7 +5,7 @@ import {
   isTargetLanguageCode,
   type TargetLanguageCode,
 } from '../domain/languages.ts'
-import { isMojibake } from '../lookup/text.ts'
+import { isMojibake, isSameWord } from '../lookup/text.ts'
 import {
   mergeLookups,
   type Description,
@@ -106,7 +106,10 @@ function settle(progress: LookupProgress): LookupResult {
  * Descriptions saved by earlier versions lack some of what is shown today. They
  * stay readable without a connection and are asked for again on the next lookup.
  */
-function restoreDescription(saved: DescriptionOutcome | undefined): DescriptionOutcome {
+function restoreDescription(
+  saved: DescriptionOutcome | undefined,
+  word: string,
+): DescriptionOutcome {
   if (saved?.status === 'found' && Array.isArray(saved.description?.senses)) {
     // Version 1.1 kept the dashes of missing verb forms as "&mdash;".
     const hasBadForms = JSON.stringify(saved.description.conjugation ?? null).includes('&mdash;')
@@ -124,7 +127,11 @@ function restoreDescription(saved: DescriptionOutcome | undefined): DescriptionO
       },
     }
   }
-  if (saved?.status === 'none' && 'suggestions' in saved) return saved
+  if (saved?.status === 'none' && Array.isArray(saved.suggestions)) {
+    // Version 1.1 only suggested "Rīga" for "rīga", and "Viņa" for "viņa".
+    const hasBetterAnswer = saved.suggestions.some((suggestion) => isSameWord(suggestion, word))
+    if (!hasBetterAnswer) return saved
+  }
   return { status: 'failed' }
 }
 
@@ -141,7 +148,7 @@ function restore(saved: unknown): LookupResult[] {
     )
     .map((entry) => ({
       ...entry,
-      description: restoreDescription(entry.description),
+      description: restoreDescription(entry.description, entry.word),
       example: entry.example ?? { status: 'failed' },
     }))
 }

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getLanguage, type TargetLanguageCode } from '../domain/languages.ts'
 import { findKnown, useVocabularyStore } from '../store/vocabulary.ts'
 import { lookupWord } from './lookupWord.ts'
@@ -20,15 +20,19 @@ export type LookupState =
  */
 export function useLookup() {
   const [state, setState] = useState<LookupState>({ status: 'idle' })
-  const inFlight = useRef<AbortController | null>(null)
+  const inFlight = useRef<{ controller: AbortController; isTranslated: boolean } | null>(null)
 
-  const cancel = useCallback(() => {
-    inFlight.current?.abort()
-    inFlight.current = null
-  }, [])
+  // Without a translation there is nothing to remember yet, so leaving gives the word up.
+  useEffect(
+    () => () => {
+      if (!inFlight.current?.isTranslated) inFlight.current?.controller.abort()
+    },
+    [],
+  )
 
   const lookup = useCallback(async (input: string, language: TargetLanguageCode) => {
-    cancel()
+    inFlight.current?.controller.abort()
+    inFlight.current = null
 
     const word = normalizeWord(input)
     if (!word) {
@@ -46,19 +50,19 @@ export function useLookup() {
     }
 
     const controller = new AbortController()
-    inFlight.current = controller
+    const current = { controller, isTranslated: false }
+    inFlight.current = current
     setState({ status: 'loading', word })
 
-    let isRemembered = false
     try {
       await lookupWord(
         word,
         getLanguage(language),
         controller.signal,
         (progress) => {
-          if (isRemembered) complete(progress)
+          if (current.isTranslated) complete(progress)
           else remember(progress)
-          isRemembered = true
+          current.isTranslated = true
           setState({ status: 'success', word, result: progress })
         },
         saved,
@@ -67,8 +71,12 @@ export function useLookup() {
       if (controller.signal.aborted) return
       const kind = error instanceof LookupError ? error.kind : 'service'
       setState({ status: 'error', word, kind })
+    } finally {
+      if (inFlight.current === current) inFlight.current = null
     }
-  }, [cancel])
+  }, [])
 
-  return { state, lookup, cancel }
+  const isRunning = useCallback(() => inFlight.current !== null, [])
+
+  return { state, lookup, isRunning }
 }

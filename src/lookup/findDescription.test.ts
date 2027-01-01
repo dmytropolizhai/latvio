@@ -51,6 +51,18 @@ describe('findDescription', () => {
     expect(description?.headword).toBe('būt')
   })
 
+  it('describes a pronoun by its base word, not by a town of that name', async () => {
+    pages.set(
+      'viņa',
+      `<div id="similarWords"><span>cits burtu lielums: </span><a href="/Viņa:1">Viņa</a>` +
+        `<span>pamatleksēma šķirklī </span><a href="/viņš:1">viņš</a></div><a href="/_search/x">`,
+    )
+    pages.set('Viņa:1', entry('Viņa', 'Pilsēta Vjetnamā.'))
+    pages.set('viņš:1', entry('viņš', 'Norāda uz personu.'))
+    const { description } = await findDescription('viņa', signal)
+    expect(description?.headword).toBe('viņš')
+  })
+
   it("keeps the word's own description when a base word can't be loaded", async () => {
     pages.set('gāju', entry('gāju', 'Gājputnu.') + nearby('forma šķirklī', 'iet:1', 'iet'))
     pages.set('iet:1', new LookupError('network', 'timeout'))
