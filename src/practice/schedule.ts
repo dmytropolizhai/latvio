@@ -13,6 +13,8 @@ export type Grade = 'again' | 'good' | 'easy'
 export type Stage = 'new' | 'learning' | 'known'
 
 const FIRST_EASE = 2.5
+/** For a word that was easy the very first time. After a mistake it has to start small. */
+const FIRST_EASY_INTERVAL = 4
 const MIN_EASE = 1.3
 const MAX_EASE = 3
 const MAX_INTERVAL = 365
@@ -30,7 +32,6 @@ function goodInterval(interval: number, ease: number): number {
 }
 
 function easyInterval(interval: number, ease: number): number {
-  if (interval === 0) return 4
   return clampInterval(Math.max(goodInterval(interval, ease) + 1, interval * ease * 1.3))
 }
 
@@ -44,12 +45,14 @@ export function grade(review: Review | undefined, answer: Grade, today: Day): Re
     const nextEase = interval > 0 ? Math.max(MIN_EASE, ease - 0.2) : ease
     return { interval: 0, ease: nextEase, due: today }
   }
-  const next = answer === 'good' ? goodInterval(interval, ease) : easyInterval(interval, ease)
-  return {
-    interval: next,
-    ease: answer === 'easy' ? Math.min(MAX_EASE, ease + 0.15) : ease,
-    due: addDays(today, next),
+  if (answer === 'good') {
+    const next = goodInterval(interval, ease)
+    return { interval: next, ease, due: addDays(today, next) }
   }
+  const next = review ? easyInterval(interval, ease) : FIRST_EASY_INTERVAL
+  // Knowing a word minutes after it was forgotten doesn't make it an easy one.
+  const nextEase = review?.interval === 0 ? ease : Math.min(MAX_EASE, ease + 0.15)
+  return { interval: next, ease: nextEase, due: addDays(today, next) }
 }
 
 export function isDue(review: Review | undefined, today: Day): boolean {

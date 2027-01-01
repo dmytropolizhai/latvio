@@ -107,8 +107,8 @@ proxy it through `/tezaurs/`.
 A small version of SM-2 that counts in whole days (`src/practice/schedule.ts`).
 A word that was known comes back after 1 day, then 3, then about 2.5 times later
 each time, up to a year; Easy makes the steps longer. A forgotten word is asked
-again in the same session and starts over at 1 day. Words that are still
-remembered after 21 days count as known.
+again in the same session and starts over at 1 day, or 2 if it was easy then.
+Words that are still remembered after 21 days count as known.
 
 Removing a word from the dictionary keeps its review, so adding it again
 continues where it was.

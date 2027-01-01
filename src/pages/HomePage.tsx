@@ -32,6 +32,7 @@ export function HomePage() {
   const activity = useVocabularyStore((store) => store.activity)
   const session = useSession((state) => state.session)
   const startSession = useSession((state) => state.start)
+  const resumeSession = useSession((state) => state.resume)
   const deck = useDeck()
   const openPage = useOpenPage()
 
@@ -48,7 +49,8 @@ export function HomePage() {
   }
 
   function practice() {
-    if (!isUnderWay) startSession(deck.due)
+    if (isUnderWay) resumeSession()
+    else startSession(deck.due)
     openPage(tabPath('practice'), 'none')
   }
 

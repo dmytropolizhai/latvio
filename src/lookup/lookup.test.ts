@@ -9,6 +9,7 @@ import {
   normalizeWord,
   splitAtWord,
   splitWords,
+  withoutDiacritics,
 } from './text.ts'
 import { pickUsage } from './wiktionary.ts'
 
@@ -67,6 +68,11 @@ describe('splitWords', () => {
     const words = splitWords('Sūtīt e-pastu, t-krekls - Rīga-Valka.').filter((part) => part.isWord)
     expect(words.map((part) => part.text)).toEqual(['Sūtīt', 'e-pastu', 't-krekls', 'Rīga-Valka'])
   })
+})
+
+it('compares letters that Unicode does not take apart', () => {
+  expect(withoutDiacritics('Łóżko')).toBe('lozko')
+  expect(withoutDiacritics('Straße, œuf')).toBe('strasse, oeuf')
 })
 
 describe('html helpers', () => {

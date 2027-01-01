@@ -31,9 +31,16 @@ export function isSameWord(a: string, b: string): boolean {
   return a.toLocaleLowerCase('lv') === b.toLocaleLowerCase('lv')
 }
 
+/** Letters that Unicode doesn't take apart into a plain letter and a mark. */
+const PLAIN_LETTERS: Record<string, string> = { ł: 'l', ß: 'ss', œ: 'oe', æ: 'ae', ø: 'o', đ: 'd' }
+
 /** For comparing: "Grāmata" and "gramata" come out the same. */
 export function withoutDiacritics(word: string): string {
-  return word.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  return word
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[łßœæøđ]/g, (letter) => PLAIN_LETTERS[letter]!)
 }
 
 export function decodeEntities(text: string): string {

@@ -47,7 +47,7 @@ export function TodayPanel({ deck, isUnderWay, onPractice }: TodayPanelProps) {
     <section className="today today-due" aria-labelledby="today-title">
       <div>
         <h2 id="today-title">
-          {isUnderWay ? 'Practice under way' : `${countOf(due.length, 'word')} to practice`}
+          {isUnderWay ? 'Practice paused' : `${countOf(due.length, 'word')} to practice`}
         </h2>
         <p>{isUnderWay ? 'Pick up where you left off.' : parts.join(', ')}</p>
       </div>

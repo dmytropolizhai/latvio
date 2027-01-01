@@ -53,6 +53,12 @@ describe('grade', () => {
     expect(grade(forgotten, 'good', TODAY).due).toBe('2027-01-02')
   })
 
+  it('takes small steps with a forgotten word, however easy it is a minute later', () => {
+    expect(grade(undefined, 'easy', TODAY).interval).toBe(4)
+    const forgotten = grade({ interval: 60, ease: 2.5, due: TODAY }, 'again', TODAY)
+    expect(grade(forgotten, 'easy', TODAY)).toEqual({ interval: 2, ease: 2.3, due: '2027-01-03' })
+  })
+
   it('never waits longer than a year', () => {
     const review = { interval: 300, ease: 3, due: TODAY }
     expect(grade(review, 'good', TODAY).interval).toBe(365)

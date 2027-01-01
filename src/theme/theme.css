@@ -156,10 +156,13 @@ ion-header ion-toolbar ion-buttons ion-button.button.in-buttons {
 }
 
 ion-popover.select-popover {
+  --background: var(--card);
+  --ion-background-color: var(--card);
   --box-shadow: 0 8px 24px rgb(43 19 24 / 0.16);
 }
 
 ion-popover.select-popover::part(content) {
+  border: 1px solid var(--line);
   border-radius: var(--radius-large);
 }
 
@@ -181,9 +184,15 @@ ion-select-popover .item-radio-checked::after {
   transform: rotate(45deg);
 }
 
-:focus-visible {
+:focus-visible,
+/* Ionic keeps the real focus inside its components and marks them for the keyboard. */
+:is(ion-button, ion-segment-button, ion-select).ion-focused {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+ion-segment-button.ion-focused {
+  outline-offset: -2px;
 }
 
 ion-toast::part(button) {

@@ -38,6 +38,8 @@ export type Session = {
 type SessionState = {
   session: Session | null
   start: (words: LookupResult[], options?: { isExtra?: boolean }) => void
+  /** For when the card comes back on screen: the tap that did it must not turn it over. */
+  resume: () => void
   reveal: () => void
   answer: (grade: Grade) => void
   /** Takes out words that are no longer in the dictionary. */
@@ -86,6 +88,11 @@ export const useSession = create<SessionState>()((set, get) => ({
       },
     })
   },
+
+  resume: () =>
+    set(({ session }) =>
+      session ? { session: { ...session, changedAt: performance.now() } } : {},
+    ),
 
   reveal: () =>
     set(({ session }) =>

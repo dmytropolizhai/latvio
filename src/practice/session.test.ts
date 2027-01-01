@@ -56,6 +56,16 @@ describe('a session', () => {
     expect(Object.values(activity)).toEqual([4])
   })
 
+  it('ignores the second tap of a double tap that brings it back on screen', () => {
+    start(WORDS)
+    vi.advanceTimersByTime(60_000)
+    useSession.getState().resume()
+    tap.reveal()
+    expect(session().isRevealed).toBe(false)
+    reveal()
+    expect(session().isRevealed).toBe(true)
+  })
+
   it('ignores an answer to a card that is not turned yet', () => {
     start(WORDS)
     reveal()

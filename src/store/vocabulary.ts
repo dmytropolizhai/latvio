@@ -5,10 +5,9 @@ import {
   isTargetLanguageCode,
   type TargetLanguageCode,
 } from '../domain/languages.ts'
-import { isMojibake, isSameWord } from '../lookup/text.ts'
+import { isMojibake } from '../lookup/text.ts'
 import {
   mergeLookups,
-  type Description,
   type DescriptionOutcome,
   type LookupProgress,
   type LookupResult,
@@ -103,18 +102,18 @@ function settle(progress: LookupProgress): LookupResult {
 }
 
 /**
- * Descriptions saved by earlier versions lack some of what is shown today. They
- * stay readable without a connection and are asked for again on the next lookup.
+ * Grows when descriptions become more complete or more correct. Older ones stay
+ * readable without a connection and are asked for again when the word is opened.
  */
+const DESCRIPTION_FORMAT = 2
+
 function restoreDescription(
   saved: DescriptionOutcome | undefined,
-  word: string,
+  isCurrent: boolean,
 ): DescriptionOutcome {
   if (saved?.status === 'found' && Array.isArray(saved.description?.senses)) {
-    // Version 1.1 kept the dashes of missing verb forms as "&mdash;".
-    const hasBadForms = JSON.stringify(saved.description.conjugation ?? null).includes('&mdash;')
-    if ('conjugation' in saved.description && !hasBadForms) return saved
-    const { headword, senses } = saved.description as Description
+    if (isCurrent) return saved
+    const { headword, senses } = saved.description
     return {
       status: 'found',
       description: {
@@ -127,16 +126,12 @@ function restoreDescription(
       },
     }
   }
-  if (saved?.status === 'none' && Array.isArray(saved.suggestions)) {
-    // Version 1.1 only suggested "Rīga" for "rīga", and "Viņa" for "viņa".
-    const hasBetterAnswer = saved.suggestions.some((suggestion) => isSameWord(suggestion, word))
-    if (!hasBetterAnswer) return saved
-  }
+  if (isCurrent && saved?.status === 'none' && Array.isArray(saved.suggestions)) return saved
   return { status: 'failed' }
 }
 
 /** Garbled translations are dropped so that they get fetched again. */
-function restore(saved: unknown): LookupResult[] {
+function restore(saved: unknown, isCurrent: boolean): LookupResult[] {
   if (!Array.isArray(saved)) return []
   return (saved as LookupResult[])
     .filter(
@@ -148,7 +143,7 @@ function restore(saved: unknown): LookupResult[] {
     )
     .map((entry) => ({
       ...entry,
-      description: restoreDescription(entry.description, entry.word),
+      description: restoreDescription(entry.description, isCurrent),
       example: entry.example ?? { status: 'failed' },
     }))
 }
@@ -279,14 +274,16 @@ export const useVocabularyStore = create<VocabularyState>()(
         reviews,
         activity,
         direction,
+        descriptionFormat: DESCRIPTION_FORMAT,
       }),
       merge: (persisted, current) => {
-        const saved = (persisted ?? {}) as Partial<VocabularyState>
+        const saved = (persisted ?? {}) as Partial<VocabularyState> & { descriptionFormat?: number }
+        const isCurrent = saved.descriptionFormat === DESCRIPTION_FORMAT
         return {
           ...current,
           language: isTargetLanguageCode(saved.language) ? saved.language : current.language,
-          history: restore(saved.history),
-          dictionary: restore(saved.dictionary),
+          history: restore(saved.history, isCurrent),
+          dictionary: restore(saved.dictionary, isCurrent),
           reviews: restoreReviews(saved.reviews),
           activity: restoreActivity(saved.activity),
           direction: isDirection(saved.direction) ? saved.direction : current.direction,

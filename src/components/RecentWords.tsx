@@ -2,6 +2,7 @@ import { IonButton } from '@ionic/react'
 import { useState } from 'react'
 import type { LookupResult } from '../lookup/types.ts'
 import { keyOf, useVocabularyStore } from '../store/vocabulary.ts'
+import { hasSeveralLanguages } from './dictionaryView.ts'
 import { showNotice } from './notice.ts'
 import { WordRow } from './WordRow.tsx'
 
@@ -20,6 +21,7 @@ export function RecentWords({ onSelect }: { onSelect: (entry: LookupResult) => v
     showNotice('Recent words cleared', () => restoreHistory(cleared))
   }
 
+  const isLanguageNamed = hasSeveralLanguages(history)
   const canExpand = !isExpanded && history.length > FIRST_SHOWN
   return (
     <section className="recent" aria-labelledby="recent-title">
@@ -28,7 +30,7 @@ export function RecentWords({ onSelect }: { onSelect: (entry: LookupResult) => v
         {(canExpand ? history.slice(0, FIRST_SHOWN) : history).map((entry) => (
           <li key={keyOf(entry)}>
             <WordRow entry={entry} onSelect={onSelect}>
-              {entry.language.toUpperCase()}
+              {isLanguageNamed && entry.language.toUpperCase()}
             </WordRow>
           </li>
         ))}

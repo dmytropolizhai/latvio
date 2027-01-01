@@ -85,17 +85,16 @@ describe('words saved by an earlier version', () => {
     expect(dictionary).toEqual([])
   })
 
-  it('are described anew when the answer was only suggested', async () => {
-    const withSuggestions = (word: string, suggestions: string[]) => ({
-      ...IET,
-      word,
-      description: { status: 'none', suggestions },
-    })
-    const history = [withSuggestions('rīga', ['Rīga']), withSuggestions('gramata', ['grāmata'])]
-    stored.set('latvio', JSON.stringify({ version: 1, state: { language: 'uk', history } }))
+  it('are described anew when nothing was found then', async () => {
+    const old = { version: 1, state: { language: 'uk', history: [IET] } }
+    stored.set('latvio', JSON.stringify(old))
+    expect((await openStore()).getState().history[0].description.status).toBe('failed')
+  })
 
-    const restored = (await openStore()).getState().history
-    expect(restored.map((entry) => entry.description.status)).toEqual(['failed', 'none'])
+  it('differ from those saved by this one, which stay as they are', async () => {
+    const store = await openStore()
+    store.getState().remember(IET)
+    expect((await openStore()).getState().history).toEqual([IET])
   })
 })
 
@@ -131,6 +130,7 @@ describe('practice', () => {
           reviews: { [key]: { interval: null, ease: 2.5, due: 'soon' }, 'uk:x': null },
           activity: { yesterday: 3, '2027-01-01': 'many', '2027-01-02': 2 },
           direction: 'sideways',
+          descriptionFormat: 2,
         },
       }),
     )

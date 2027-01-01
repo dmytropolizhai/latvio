@@ -42,7 +42,12 @@
   color: var(--cloth-figure);
 }
 
+.today-due ion-button.ion-focused {
+  outline-color: var(--cloth-figure);
+}
+
 .today-due > div {
+  text-wrap: balance;
   flex: 1 1 8em;
 }
 
