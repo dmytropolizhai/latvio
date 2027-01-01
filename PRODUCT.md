@@ -14,7 +14,7 @@ People learning Latvian (courses, school, exam preparation) who meet a word they
 
 Latvio takes a Latvian word and returns its translation into the chosen language, its meaning in Latvian and an example sentence that uses the word.
 
-Success today is a fast lookup: the learner gets the meaning and one example in seconds and goes back to what they were doing. Words can be kept in a dictionary on the device; practising them is a possible later step, not a commitment.
+Success today is a fast lookup: the learner gets the meaning and one example in seconds and goes back to what they were doing. Words can be kept in a dictionary on the device and practised there as flashcards, spaced out so that each comes back shortly before it would be forgotten.
 
 ## Positioning
 
@@ -22,7 +22,11 @@ A Latvian-first lookup that answers with the word used in a sentence, preferring
 
 ## Operating Context
 
-- One screen: type a word, pick the target language, translate.
+- Three tabs: Home, Dictionary and Practice. The app opens on Home.
+- Home starts with the lookup: type a word, pick the target language, translate. Below it is the overview: words to practise today, words kept and known, days in a row, the last seven days and the recent words.
+- A word opens on a page of its own inside the tab it was tapped in, so going back returns there.
+- Dictionary lists the kept words with how well each is known. It can be searched (with or without diacritics), filtered by stage and sorted; words are removed by swiping, with an undo.
+- Practice asks for up to 20 words at a time, Latvian first, translation first or mixed. The answers are Forgot, Knew it and Easy. Extra practice is possible when nothing is due and doesn't change the schedule.
 - The translation is shown as soon as it arrives; the Latvian description and the example follow.
 - Recent words (up to 50) and the words added to the dictionary stay on the device and are answered from there without a network call.
 - Every word of the Latvian description, and every similar word, can be tapped to look it up.

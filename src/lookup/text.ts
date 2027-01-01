@@ -22,6 +22,11 @@ export function normalizeWord(input: string): string {
     .toLocaleLowerCase('lv')
 }
 
+/** For comparing: "Grāmata" and "gramata" come out the same. */
+export function withoutDiacritics(word: string): string {
+  return word.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+}
+
 export function decodeEntities(text: string): string {
   return text.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (entity, body: string) => {
     if (body.startsWith('#')) {

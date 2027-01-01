@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { getPage } from './http.ts'
 import { parseConjugation } from './conjugation.ts'
-import { htmlToText } from './text.ts'
+import { htmlToText, withoutDiacritics } from './text.ts'
 import { TEZAURS_DEV_PATH, TEZAURS_SITE } from './tezaursSite.ts'
 import { LookupError, type Conjugation, type Description, type Sense } from './types.ts'
 
@@ -104,10 +104,6 @@ export function parsePage(html: string): TezaursPage {
       nearby.filter(({ reason }) => !isForm(reason)).map(({ word }) => word),
     ),
   }
-}
-
-function withoutDiacritics(word: string): string {
-  return word.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 }
 
 /** Puts words that only differ in diacritics first: "gramata" most likely means "grāmata". */

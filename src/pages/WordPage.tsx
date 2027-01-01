@@ -1,0 +1,130 @@
+import {
+  IonBackButton,
+  IonButton,
+  IonButtons,
+  IonContent,
+  IonHeader,
+  IonPage,
+  IonTitle,
+  IonToolbar,
+  useIonRouter,
+} from '@ionic/react'
+import { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { Cloth } from '../cloth/Cloth.tsx'
+import { Icon } from '../components/Icon.tsx'
+import { Result } from '../components/Result.tsx'
+import { SearchForm } from '../components/SearchForm.tsx'
+import { isTargetLanguageCode, type TargetLanguageCode } from '../domain/languages.ts'
+import { normalizeWord } from '../lookup/text.ts'
+import type { LookupErrorKind, LookupProgress } from '../lookup/types.ts'
+import { useLookup } from '../lookup/useLookup.ts'
+import { tabPath, wordFromParam, wordPath, type TabName } from '../navigation/paths.ts'
+import { findSaved, useVocabularyStore } from '../store/vocabulary.ts'
+
+const ERROR_MESSAGES = {
+  network: 'No internet connection. Check your connection and try again.',
+  quota: 'The free translation service has reached its daily limit. Try again tomorrow.',
+  service: "The translation service didn't answer properly. Try again in a moment.",
+} as const satisfies Record<LookupErrorKind, string>
+
+/** Everything about one word. Any other word on it opens a page of its own. */
+export function WordPage({ tab }: { tab: TabName }) {
+  const params = useParams()
+  const preferredLanguage = useVocabularyStore((store) => store.language)
+  const setLanguage = useVocabularyStore((store) => store.setLanguage)
+  const dictionary = useVocabularyStore((store) => store.dictionary)
+  const addToDictionary = useVocabularyStore((store) => store.addToDictionary)
+  const removeFromDictionary = useVocabularyStore((store) => store.removeFromDictionary)
+  const router = useIonRouter()
+
+  const word = wordFromParam(params.word)
+  const language = isTargetLanguageCode(params.language) ? params.language : preferredLanguage
+
+  const [query, setQuery] = useState(word)
+  const { state, lookup } = useLookup()
+  useEffect(() => void lookup(word, language), [lookup, word, language])
+
+  const isBusy =
+    state.status === 'loading' ||
+    (state.status === 'success' &&
+      (state.result.description.status === 'loading' || state.result.example.status === 'loading'))
+
+  function open(next: string) {
+    if (next === word) void lookup(word, language)
+    else router.push(wordPath(tab, language, next))
+  }
+
+  function changeLanguage(next: TargetLanguageCode) {
+    if (next === language) return
+    setLanguage(next)
+    router.push(wordPath(tab, next, word), 'none', 'replace')
+  }
+
+  function isInDictionary(result: LookupProgress) {
+    return findSaved(dictionary, result.word, result.language) !== undefined
+  }
+
+  function toggleDictionary(result: LookupProgress) {
+    if (isInDictionary(result)) removeFromDictionary(result.word, result.language)
+    else addToDictionary(result)
+  }
+
+  return (
+    <IonPage>
+      <IonHeader className="ion-no-border">
+        <IonToolbar>
+          <IonButtons slot="start">
+            <IonBackButton defaultHref={tabPath(tab)} text="" />
+          </IonButtons>
+          <IonTitle>Translation</IonTitle>
+        </IonToolbar>
+      </IonHeader>
+
+      <IonContent>
+        <main className="home">
+          <Cloth word={normalizeWord(query) || 'latvio'} size="line" isWeaving={isBusy} />
+
+          <div className="column">
+            <SearchForm
+              query={query}
+              language={language}
+              isTranslating={state.status === 'loading'}
+              onQueryChange={setQuery}
+              onLanguageChange={changeLanguage}
+              onSubmit={open}
+            />
+
+            <div aria-live="polite">
+              {state.status === 'success' && (
+                <Result
+                  result={state.result}
+                  isInDictionary={isInDictionary(state.result)}
+                  onToggleDictionary={() => toggleDictionary(state.result)}
+                  onWord={(next) => open(normalizeWord(next))}
+                  onRetry={() => void lookup(word, language)}
+                />
+              )}
+
+              {state.status === 'error' && (
+                <section className="failure">
+                  <Icon name="alert" />
+                  <div>
+                    <p>{ERROR_MESSAGES[state.kind]}</p>
+                    <IonButton
+                      className="text-button"
+                      fill="clear"
+                      onClick={() => void lookup(word, language)}
+                    >
+                      Try again
+                    </IonButton>
+                  </div>
+                </section>
+              )}
+            </div>
+          </div>
+        </main>
+      </IonContent>
+    </IonPage>
+  )
+}

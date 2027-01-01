@@ -69,3 +69,79 @@ describe('words saved by an earlier version', () => {
     expect(dictionary).toEqual([])
   })
 })
+
+describe('practice', () => {
+  const key = 'uk:iet'
+
+  it('is kept when the app restarts and when a word leaves the dictionary', async () => {
+    const store = await openStore()
+    store.getState().addToDictionary(IET)
+    store.getState().recordAnswer(key, 'good', '2027-01-01')
+    store.getState().removeFromDictionary('iet', 'uk')
+
+    const reopened = (await openStore()).getState()
+    expect(reopened.reviews[key]).toEqual({ interval: 1, ease: 2.5, due: '2027-01-02' })
+    expect(reopened.activity).toEqual({ '2027-01-01': 1 })
+  })
+
+  it('is not reset when the word is looked up again', async () => {
+    const store = await openStore()
+    store.getState().addToDictionary(IET)
+    store.getState().recordAnswer(key, 'easy', '2027-01-01')
+    store.getState().remember(IET)
+    expect(store.getState().reviews[key].interval).toBe(4)
+  })
+
+  it('drops damaged reviews and days instead of failing to start', async () => {
+    stored.set(
+      'latvio',
+      JSON.stringify({
+        version: 1,
+        state: {
+          dictionary: [IET, null, { word: 'x' }],
+          reviews: { [key]: { interval: null, ease: 2.5, due: 'soon' }, 'uk:x': null },
+          activity: { yesterday: 3, '2027-01-01': 'many', '2027-01-02': 2 },
+          direction: 'sideways',
+        },
+      }),
+    )
+    const state = (await openStore()).getState()
+    expect(state.dictionary).toEqual([IET])
+    expect(state.reviews).toEqual({})
+    expect(state.activity).toEqual({ '2027-01-02': 2 })
+    expect(state.direction).toBe('latvian')
+  })
+})
+
+describe('undo', () => {
+  const words = ['viens', 'divi', 'trīs'].map((word) => ({ ...IET, word }))
+
+  it('puts a removed word back in its place, once', async () => {
+    const store = await openStore()
+    store.setState({ dictionary: words })
+    store.getState().removeFromDictionary('divi', 'uk')
+    store.getState().restoreToDictionary(words[1], 1)
+    store.getState().restoreToDictionary(words[1], 1)
+    expect(store.getState().dictionary).toEqual(words)
+  })
+
+  it('puts cleared words back below newer ones', async () => {
+    const store = await openStore()
+    store.setState({ history: words })
+    const cleared = store.getState().clearHistory()
+    store.getState().remember(words[2])
+    store.getState().restoreHistory(cleared)
+    expect(store.getState().history.map((entry) => entry.word)).toEqual(['trīs', 'viens', 'divi'])
+  })
+})
+
+it('goes on when the device has no room left', async () => {
+  const store = await openStore()
+  const { useStorageFailure } = await import('./safeStorage.ts')
+  window.localStorage.setItem = () => {
+    throw new Error('QuotaExceededError')
+  }
+  store.getState().addToDictionary(IET)
+  expect(store.getState().dictionary).toEqual([IET])
+  expect(useStorageFailure.getState().hasFailed).toBe(true)
+})

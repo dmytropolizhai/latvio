@@ -1,14 +1,11 @@
 import { IonButton, IonSkeletonText } from '@ionic/react'
-import { splitAtWord } from '../lookup/text.ts'
-import type { Example, ExampleSource, LookupProgress } from '../lookup/types.ts'
+import type { LookupProgress } from '../lookup/types.ts'
 import { ConjugationTable } from './ConjugationTable.tsx'
+import { creditFor } from './credits.ts'
+import { ExampleSentence } from './ExampleSentence.tsx'
+import { Icon } from './Icon.tsx'
 import { LatvianText, WordLinks } from './LatvianText.tsx'
 import { SpeakButton } from './SpeakButton.tsx'
-
-const SOURCE_CREDIT = {
-  tatoeba: 'Tatoeba (CC BY 2.0 FR)',
-  wiktionary: 'Wiktionary (CC BY-SA 4.0)',
-} as const satisfies Record<ExampleSource, string>
 
 type SectionProps = {
   result: LookupProgress
@@ -20,18 +17,6 @@ type ResultProps = SectionProps & {
   onToggleDictionary: () => void
   /** Looks up another Latvian word shown in this result. */
   onWord: (word: string) => void
-}
-
-function ExampleSentence({ example }: { example: Example }) {
-  const parts = splitAtWord(example.text, example.highlight)
-  if (!parts) return <>{example.text}</>
-  return (
-    <>
-      {parts.before}
-      <mark>{parts.match}</mark>
-      {parts.after}
-    </>
-  )
 }
 
 function Loading({ label }: { label: string }) {
@@ -115,11 +100,8 @@ function ExampleSection({ result, onRetry }: SectionProps) {
         <ExampleSentence example={example} />
       </p>
       <p lang={result.language}>{example.translation}</p>
-      <SpeakButton key={example.text} text={example.text} />
-      <p className="note">
-        Example from {SOURCE_CREDIT[example.source]}
-        {example.machineTranslated ? ', machine-translated' : ''}
-      </p>
+      <SpeakButton key={example.text} text={example.text} what="sentence" />
+      <p className="note">{creditFor(example)}</p>
     </>
   )
 }
@@ -142,22 +124,18 @@ export function Result({
         <p lang="lv">{result.word}</p>
         <h1 lang={result.language}>{result.translation}</h1>
       </div>
-      <IonButton
-        className="text-button"
-        fill="clear"
-        aria-pressed={isInDictionary}
-        onClick={onToggleDictionary}
-      >
-        <svg
-          slot="start"
-          className={isInDictionary ? 'icon icon-filled' : 'icon'}
-          viewBox="0 0 24 24"
-          aria-hidden="true"
+      <div className="word-actions">
+        <IonButton
+          className="text-button"
+          fill="clear"
+          aria-pressed={isInDictionary}
+          onClick={onToggleDictionary}
         >
-          <path d="M6.500 4h11v16L12 16l-5.500 4z" />
-        </svg>
-        {isInDictionary ? 'In my dictionary' : 'Add to dictionary'}
-      </IonButton>
+          <Icon slot="start" name="bookmark" isFilled={isInDictionary} />
+          {isInDictionary ? 'In my dictionary' : 'Add to dictionary'}
+        </IonButton>
+        <SpeakButton key={key} text={result.word} what="word" />
+      </div>
       <div className="detail">
         <DescriptionSection result={result} onRetry={onRetry} onWord={onWord} />
       </div>

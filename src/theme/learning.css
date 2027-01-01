@@ -1,0 +1,469 @@
+/* The overview on Home, the dictionary and the flashcards. */
+
+.overview {
+  padding-top: var(--space-5);
+}
+
+.overview h2,
+.practice h2,
+.empty h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* ---- today ---- */
+
+.today {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4) 0;
+  border-block: 1px solid var(--line);
+}
+
+.today p {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* A piece of the cloth, when there is something to do. */
+.today-due {
+  flex-direction: row;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+  border: 0;
+  border-radius: var(--radius-large);
+  background: var(--cloth);
+  color: var(--cloth-figure);
+}
+
+.today-due h2 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.today-due p {
+  color: inherit;
+}
+
+.today-due ion-button {
+  --background: var(--cloth-gold);
+  --background-hover: var(--cloth-figure);
+  --color: var(--on-gold);
+  --border-radius: var(--radius-small);
+  flex: none;
+  min-height: 48px;
+  font-size: 16px;
+}
+
+/* ---- figures and the week ---- */
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: var(--space-4);
+  justify-content: space-between;
+  margin: var(--space-5) 0 0;
+}
+
+.figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.figures dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.figures dd {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.week {
+  margin-top: var(--space-5);
+}
+
+.week h2 small {
+  margin-inline-start: var(--space-2);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.week ol {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week li {
+  position: relative;
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.week svg {
+  width: 27px;
+  fill: var(--accent);
+}
+
+.week svg .unwoven {
+  fill: var(--line);
+}
+
+.week-day {
+  margin-top: var(--space-1);
+}
+
+.week .is-today {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---- recent words ---- */
+
+.recent {
+  margin-top: var(--space-6);
+}
+
+.recent-actions {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ---- dictionary ---- */
+
+.dictionary {
+  padding-top: var(--space-4);
+}
+
+.filter-field {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  margin-bottom: var(--space-2);
+  border-bottom: 2px solid var(--ink);
+  transition: border-color 0.2s;
+}
+
+.filter-field:focus-within {
+  border-color: var(--accent);
+}
+
+.filter-field input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  caret-color: var(--accent);
+  font: 500 18px/1.2 var(--ion-font-family);
+  appearance: none;
+}
+
+.filter-field input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.filter-field input::placeholder {
+  color: var(--muted);
+  font-weight: 400;
+  opacity: 1;
+}
+
+.list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+}
+
+.list-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.dictionary .word-list ion-item {
+  --padding-start: 0;
+  --inner-padding-end: 0;
+  --background: var(--page);
+  --min-height: 52px;
+}
+
+.dictionary .word-row {
+  align-items: center;
+}
+
+ion-item-option {
+  padding-inline: var(--space-4);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.strength {
+  position: relative;
+  display: flex;
+  gap: 2px;
+}
+
+.strength > :not(.visually-hidden) {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.strength > .is-filled {
+  background: var(--accent);
+}
+
+.strength-known > .is-filled {
+  background: var(--cloth-gold);
+}
+
+.empty {
+  padding-top: var(--space-5);
+}
+
+.empty p {
+  max-width: 44ch;
+  margin: var(--space-2) 0 var(--space-5);
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* ---- practice ---- */
+
+.practice {
+  padding-top: calc(40px + var(--space-4));
+}
+
+.practice h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.practice-start > p,
+.session-summary > p {
+  margin: var(--space-2) 0 var(--space-5);
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.practice-start > .note {
+  margin: var(--space-3) 0 0;
+  font-size: 13px;
+}
+
+.practice-start ion-segment {
+  margin: var(--space-1) 0 var(--space-5);
+}
+
+.practice ion-button[expand='block'],
+.session-footer ion-button,
+.empty ion-button {
+  min-height: 56px;
+  font-size: 17px;
+}
+
+.session-summary h2 {
+  margin-top: var(--space-5);
+}
+
+/* One stitch per card; turns gold once the card is answered. */
+.session-progress {
+  display: flex;
+  gap: 3px;
+}
+
+.session-progress > span {
+  flex: 1;
+  max-width: 24px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--line);
+  transition: background-color 0.3s;
+}
+
+.session-progress > .is-filled {
+  background: var(--cloth-gold);
+}
+
+.flashcard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* As tall as the screen allows with the cloth above and the buttons below. */
+  min-height: clamp(190px, 100vh - 480px, 420px);
+  margin-top: var(--space-3);
+  padding: var(--space-5) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+  background: var(--card);
+  text-align: center;
+}
+
+.flashcard ion-button.text-button {
+  margin-inline: 0;
+}
+
+.flashcard .detail {
+  width: 100%;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.flashcard-task {
+  margin: 0 0 var(--space-1);
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.flashcard h1,
+.flashcard-answer {
+  margin: 0;
+  outline: 0;
+  font-size: clamp(28px, 9vw, 40px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  animation: weave-in 0.35s var(--ease-out);
+}
+
+.flashcard-answer {
+  color: var(--accent);
+}
+
+.flashcard .text-button {
+  margin-top: var(--space-2);
+}
+
+.flashcard .detail {
+  margin-top: var(--space-4);
+}
+
+.session-footer {
+  background: var(--page);
+}
+
+.session-footer .column {
+  padding-block: var(--space-3);
+}
+
+.session-footer ion-button {
+  display: block;
+}
+
+.grades {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.grade {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  min-height: 56px;
+  padding: var(--space-1);
+  border-radius: var(--radius-large);
+  background: var(--disabled);
+  color: var(--ink);
+  font: 600 16px/1.3 var(--ion-font-family);
+  text-align: center;
+}
+
+.grade small {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.grade-good {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.grade:active {
+  opacity: 0.8;
+}
+
+/* ---- crash ---- */
+
+.crash {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  height: 100%;
+  padding: var(--space-5);
+}
+
+.crash h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.crash p {
+  color: var(--muted);
+}
+
+.crash button {
+  min-height: 56px;
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-large);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 17px var(--ion-font-family);
+}
+
+/* Keeps the button that starts the practice in view on short screens. */
+@media (max-height: 700px) {
+  .practice .practice-start h1 {
+    font-size: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .recent {
+    margin-top: 0;
+  }
+
+  .dictionary,
+  .practice,
+  .session-footer .column {
+    max-width: 640px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flashcard h1,
+  .flashcard-answer {
+    animation: none;
+  }
+}

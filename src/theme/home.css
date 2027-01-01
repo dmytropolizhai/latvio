@@ -22,7 +22,7 @@ ion-title {
 .column {
   max-width: 640px;
   margin-inline: auto;
-  padding: 0 var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom));
+  padding: 0 var(--space-5) var(--space-5);
 }
 
 /* ---- cloth ---- */
@@ -37,7 +37,7 @@ ion-title {
   /* Everything the form and the hint leave free. */
   height: max(
     calc(var(--stitch) * 24),
-    calc(100% - 288px - var(--update-card, 0px) - env(safe-area-inset-bottom))
+    calc(100% - 288px - var(--update-card, 0px))
   );
 }
 
@@ -221,8 +221,22 @@ ion-title {
   }
 }
 
-.result > .text-button {
+.word-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
   margin-top: var(--space-2);
+}
+
+/* A message about the voice goes below both buttons. */
+.word-actions > [role='status'] {
+  flex-basis: 100%;
+}
+
+.word-actions .note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .text-button .icon {
@@ -413,23 +427,20 @@ ion-segment-button {
   margin: 0;
 }
 
-/* ---- recent words and dictionary ---- */
+/* ---- lists of saved words ---- */
 
-.word-lists {
-  padding-top: var(--space-6);
-}
-
-.word-lists ul {
+.word-list {
   margin: 0;
   padding: 0;
+  background: none;
   list-style: none;
 }
 
-.word-lists li + li {
+.word-list > * + * {
   border-top: 1px solid var(--line);
 }
 
-.word-lists li button {
+.word-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: var(--space-3);
@@ -444,25 +455,42 @@ ion-segment-button {
   overflow-wrap: anywhere;
 }
 
-.word-lists .word {
+.word-row .word {
   color: var(--ink);
   font-weight: 600;
 }
 
-.word-language {
+.word-end {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: flex-end;
   min-width: 24px;
   font-size: 13px;
-  text-align: end;
 }
 
 @media (hover: hover) {
   .clear-word:hover,
-  .word-lists li button:hover .word {
+  .word-row:hover .word {
     color: var(--accent);
   }
 }
 
 /* ---- wide windows ---- */
+
+@media (max-height: 700px) {
+  .cloth-medium {
+    height: calc(var(--stitch) * 24);
+  }
+}
+
+@media (max-width: 359px) {
+  ion-segment-button {
+    --padding-start: 0;
+    --padding-end: 0;
+    font-size: 13px;
+  }
+}
 
 @media (min-width: 1024px) {
   .column {
@@ -483,11 +511,10 @@ ion-segment-button {
     grid-column: auto;
   }
 
-  /* The word lists line up with the language and button above them. */
-  .answers:has(.result, .failure) {
+  .overview {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 408px;
-    gap: var(--space-5);
+    gap: var(--space-7);
   }
 }
 

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { createJSONStorage, persist } from 'zustand/middleware'
 import {
   DEFAULT_LANGUAGE_CODE,
   isTargetLanguageCode,
@@ -7,8 +7,16 @@ import {
 } from '../domain/languages.ts'
 import { isMojibake } from '../lookup/text.ts'
 import type { DescriptionOutcome, LookupProgress, LookupResult } from '../lookup/types.ts'
+import { addDays, isDay, type Day } from '../practice/calendar.ts'
+import { grade, type Grade, type Review } from '../practice/schedule.ts'
+import { safeStorage } from './safeStorage.ts'
 
 const HISTORY_LIMIT = 50
+/** A streak can't grow past this, which is fine: the counts are kept to draw a week. */
+const ACTIVITY_DAYS = 1000
+
+/** Which side of a card is shown first. */
+export type PracticeDirection = 'latvian' | 'translation' | 'mixed'
 
 type VocabularyState = {
   language: TargetLanguageCode
@@ -16,11 +24,34 @@ type VocabularyState = {
   history: LookupResult[]
   /** The words the user chose to keep, newest first. */
   dictionary: LookupResult[]
+  /**
+   * How well each word is remembered, by `keyOf`. Stays when a word is removed
+   * from the dictionary, so that putting it back continues where it was.
+   */
+  reviews: Record<string, Review>
+  /** How many cards were answered on each day. */
+  activity: Record<Day, number>
+  direction: PracticeDirection
   setLanguage: (language: TargetLanguageCode) => void
   remember: (result: LookupResult) => void
-  clearHistory: () => void
+  /** Returns what it removed, for `restoreHistory`. */
+  clearHistory: () => LookupResult[]
+  /** Puts back cleared words, below the ones looked up since. */
+  restoreHistory: (entries: LookupResult[]) => void
   addToDictionary: (result: LookupProgress) => void
   removeFromDictionary: (word: string, language: TargetLanguageCode) => void
+  /** Puts a removed word back in its old place. */
+  restoreToDictionary: (entry: LookupResult, index: number) => void
+  /** With `null` the answer counts as practice but doesn't change when the word is due. */
+  recordAnswer: (key: string, answer: Grade | null, today: Day) => void
+  setDirection: (direction: PracticeDirection) => void
+}
+
+type SavedWord = Pick<LookupResult, 'word' | 'language'>
+
+/** Identifies a word in one language, in `reviews` and in lists on screen. */
+export function keyOf({ word, language }: SavedWord): string {
+  return `${language}:${word}`
 }
 
 function isSameLookup(a: LookupResult, word: string, language: TargetLanguageCode): boolean {
@@ -59,19 +90,57 @@ function isUpToDate(description: DescriptionOutcome | undefined): boolean {
 function restore(saved: unknown): LookupResult[] {
   if (!Array.isArray(saved)) return []
   return (saved as LookupResult[])
-    .filter((entry) => !isMojibake(entry.translation))
+    .filter(
+      (entry) =>
+        typeof entry?.word === 'string' &&
+        typeof entry.translation === 'string' &&
+        isTargetLanguageCode(entry.language) &&
+        !isMojibake(entry.translation),
+    )
     .map((entry) => ({
       ...entry,
       description: isUpToDate(entry.description) ? entry.description : { status: 'failed' },
+      example: entry.example ?? { status: 'failed' },
     }))
+}
+
+function restoreRecord<T>(
+  saved: unknown,
+  isValid: (value: Partial<T> | undefined, key: string) => boolean,
+): Record<string, T> {
+  if (typeof saved !== 'object' || saved === null) return {}
+  return Object.fromEntries(
+    Object.entries(saved as Record<string, T>).filter(([key, value]) =>
+      isValid(value ?? undefined, key),
+    ),
+  )
+}
+
+function restoreReviews(saved: unknown): Record<string, Review> {
+  return restoreRecord<Review>(
+    saved,
+    (review) =>
+      Number.isFinite(review?.interval) && Number.isFinite(review?.ease) && isDay(review?.due),
+  )
+}
+
+function restoreActivity(saved: unknown): Record<Day, number> {
+  return restoreRecord<number>(saved, (count, day) => isDay(day) && Number.isFinite(count))
+}
+
+function isDirection(value: unknown): value is PracticeDirection {
+  return value === 'latvian' || value === 'translation' || value === 'mixed'
 }
 
 export const useVocabularyStore = create<VocabularyState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       language: DEFAULT_LANGUAGE_CODE,
       history: [],
       dictionary: [],
+      reviews: {},
+      activity: {},
+      direction: 'latvian',
       setLanguage: (language) => set({ language }),
       remember: (result) =>
         set((state) => ({
@@ -86,7 +155,18 @@ export const useVocabularyStore = create<VocabularyState>()(
             isSameLookup(entry, result.word, result.language) ? result : entry,
           ),
         })),
-      clearHistory: () => set({ history: [] }),
+      clearHistory: () => {
+        const { history } = get()
+        set({ history: [] })
+        return history
+      },
+      restoreHistory: (entries) =>
+        set(({ history }) => ({
+          history: [
+            ...history,
+            ...entries.filter((entry) => !findSaved(history, entry.word, entry.language)),
+          ].slice(0, HISTORY_LIMIT),
+        })),
       addToDictionary: (result) =>
         set((state) =>
           findSaved(state.dictionary, result.word, result.language)
@@ -97,11 +177,37 @@ export const useVocabularyStore = create<VocabularyState>()(
         set((state) => ({
           dictionary: state.dictionary.filter((entry) => !isSameLookup(entry, word, language)),
         })),
+      restoreToDictionary: (entry, index) =>
+        set(({ dictionary }) =>
+          findSaved(dictionary, entry.word, entry.language)
+            ? {}
+            : { dictionary: [...dictionary.slice(0, index), entry, ...dictionary.slice(index)] },
+        ),
+      recordAnswer: (key, answer, today) =>
+        set(({ reviews, activity }) => {
+          const oldest = addDays(today, -ACTIVITY_DAYS)
+          const recent = Object.entries(activity).filter(([day]) => day > oldest)
+          return {
+            reviews: answer
+              ? { ...reviews, [key]: grade(reviews[key], answer, today) }
+              : reviews,
+            activity: { ...Object.fromEntries(recent), [today]: (activity[today] ?? 0) + 1 },
+          }
+        }),
+      setDirection: (direction) => set({ direction }),
     }),
     {
       name: 'latvio',
       version: 1,
-      partialize: ({ language, history, dictionary }) => ({ language, history, dictionary }),
+      storage: createJSONStorage(() => safeStorage),
+      partialize: ({ language, history, dictionary, reviews, activity, direction }) => ({
+        language,
+        history,
+        dictionary,
+        reviews,
+        activity,
+        direction,
+      }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<VocabularyState>
         return {
@@ -109,6 +215,9 @@ export const useVocabularyStore = create<VocabularyState>()(
           language: isTargetLanguageCode(saved.language) ? saved.language : current.language,
           history: restore(saved.history),
           dictionary: restore(saved.dictionary),
+          reviews: restoreReviews(saved.reviews),
+          activity: restoreActivity(saved.activity),
+          direction: isDirection(saved.direction) ? saved.direction : current.direction,
         }
       },
     },

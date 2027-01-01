@@ -1,10 +1,90 @@
-import { IonApp } from '@ionic/react'
+import { App as NativeApp } from '@capacitor/app'
+import {
+  IonApp,
+  IonBadge,
+  IonLabel,
+  IonRouterOutlet,
+  IonTabBar,
+  IonTabButton,
+  IonTabs,
+  useIonRouter,
+} from '@ionic/react'
+import { IonReactRouter } from '@ionic/react-router'
+import { Navigate, Route } from 'react-router-dom'
+import { ErrorBoundary } from './components/ErrorBoundary.tsx'
+import { Icon } from './components/Icon.tsx'
+import { NoticeToast } from './components/NoticeToast.tsx'
+import { countOf } from './components/wording.ts'
+import { rootTab, tabPath } from './navigation/paths.ts'
+import { PRIORITY, useBackButton } from './navigation/useBackButton.ts'
+import { DictionaryPage } from './pages/DictionaryPage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
+import { PracticePage } from './pages/PracticePage.tsx'
+import { WordPage } from './pages/WordPage.tsx'
+import { useDeck } from './practice/deck.ts'
+
+const MAX_BADGE = 99
+
+/** From a word back to where it was tapped, from a tab to Home, and from Home out of the app. */
+function useAndroidBack() {
+  const router = useIonRouter()
+  useBackButton(PRIORITY.app, true, () => {
+    const tab = rootTab(router.routeInfo.pathname)
+    if (tab === null) router.goBack()
+    else if (tab === 'home') void NativeApp.minimizeApp()
+    else router.push(tabPath('home'), 'none', 'push')
+  })
+}
+
+function Tabs() {
+  useAndroidBack()
+  const dueCount = useDeck().due.length
+
+  return (
+    <IonTabs>
+      <IonRouterOutlet>
+        <Route path="/home" element={<HomePage />} />
+        <Route path="/home/word/:language/:word" element={<WordPage tab="home" />} />
+        <Route path="/dictionary" element={<DictionaryPage />} />
+        <Route path="/dictionary/word/:language/:word" element={<WordPage tab="dictionary" />} />
+        <Route path="/practice" element={<PracticePage />} />
+        <Route path="/practice/word/:language/:word" element={<WordPage tab="practice" />} />
+        <Route path="*" element={<Navigate to="/home" replace />} />
+      </IonRouterOutlet>
+
+      <IonTabBar slot="bottom" id="tabs">
+        <IonTabButton tab="home" href={tabPath('home')}>
+          <Icon name="home" />
+          <IonLabel>Home</IonLabel>
+        </IonTabButton>
+        <IonTabButton tab="dictionary" href={tabPath('dictionary')}>
+          <Icon name="dictionary" />
+          <IonLabel>Dictionary</IonLabel>
+        </IonTabButton>
+        <IonTabButton tab="practice" href={tabPath('practice')}>
+          <Icon name="practice" />
+          <IonLabel>Practice</IonLabel>
+          {dueCount > 0 && (
+            <IonBadge>
+              {dueCount > MAX_BADGE ? `${MAX_BADGE}+` : dueCount}
+              <span className="visually-hidden"> {countOf(dueCount, 'word')} to practice</span>
+            </IonBadge>
+          )}
+        </IonTabButton>
+      </IonTabBar>
+    </IonTabs>
+  )
+}
 
 export default function App() {
   return (
-    <IonApp>
-      <HomePage />
-    </IonApp>
+    <ErrorBoundary>
+      <IonApp>
+        <IonReactRouter>
+          <Tabs />
+        </IonReactRouter>
+        <NoticeToast />
+      </IonApp>
+    </ErrorBoundary>
   )
 }
